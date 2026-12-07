@@ -1,5 +1,5 @@
 // Offline: serve from cache, refresh the cache in the background (bump V to force a clean cache).
-const V = 'pb-v1';
+const V = 'pb-v2';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -11,6 +11,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
     const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+    // The page itself: network first so updates show on the next open; cache when offline.
+    return e.request.mode === 'navigate' ? net.then(r => r || hit) : (hit || net);
   }));
 });
