@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Training Playbook</title>
+<meta name="theme-color" content="#f26a1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday: a gym-floor tool read between sets, one thumb, no scrolling hunts
+   IDEA a coach's clipboard card for today's session: one day, one card, tap a drill to flip its how-to open
+   PICTURE the session strip: warmup / ball / lift / cooldown drawn to scale with hanging start times
+   COLOUR basketball orange field up top, hardwood tan support, ink on white (warm black at night), green for done
+   TYPE Barlow Condensed for titles and times, Barlow for text
+   LAYOUT phone: orange band with day strip + title + strip, then collapsible blocks, sticky timer at foot; laptop: same column, 720px max */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#17130e,#f4efe8);--sub:light-dark(#6d655b,#a89f93);--card:light-dark(#f7f2eb,#1e1b18);--line:light-dark(#e7dfd3,#2e2a25);--ball:#f26a1b;--ball2:light-dark(#d9530a,#ff8a45);--wood:light-dark(#c98a4b,#d6a067);--done:light-dark(#e6f4e3,#1b2a1c);--ok:light-dark(#2b8a3e,#5ccf74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ball2);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ball);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+.nav{display:flex;gap:6px;padding-block:12px 6px}
+.nav a{flex:1;text-align:center;color:#fff;text-decoration:none;font-weight:600;padding:8px 4px;border-radius:999px;background:rgba(0,0,0,.12)}
+.nav a.on{background:#fff;color:#8a2f00}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:8px}
+.day{display:grid;place-items:center;gap:1px;min-height:52px;border-radius:12px;color:#fff;background:rgba(0,0,0,.10);font-weight:600;font-size:14px}
+.day b{font:700 20px/1 "Barlow Condensed",sans-serif}
+.day i{width:6px;height:6px;border-radius:50%;background:transparent}
+.day.gym i{background:#fff}
+.day.sel{background:#fff;color:#8a2f00}
+.day.sel.gym i{background:var(--ball)}
+.day.today{box-shadow:inset 0 0 0 2px #fff}
+.head{padding-block:6px 16px}
+.head h1{font-size:clamp(32px,8vw,44px);line-height:1.02;margin:0 0 6px;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:15px;align-items:center}
+.pill{background:rgba(0,0,0,.16);border-radius:999px;padding:3px 10px;font-weight:600;white-space:nowrap}
+.strip{display:flex;gap:3px;margin-top:14px;padding-bottom:22px}
+.seg{position:relative;height:46px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;padding:0 8px;color:#fff;font-weight:700;font-size:14px;overflow:visible;text-align:left}
+.seg.l{background:rgba(0,0,0,.22)}
+.seg.p{background:rgba(255,255,255,.12)}
+.seg span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seg em{position:absolute;left:2px;top:50px;font:600 13px "Barlow Condensed";font-style:normal;opacity:.9;white-space:nowrap}
+.seg .fill{position:absolute;left:0;bottom:0;height:4px;border-radius:0 0 8px 8px;background:#fff}
+</style>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Views"><a href="#today" id="n-today">Session</a><a href="#drills" id="n-drills">Drill guide</a><a href="#info" id="n-info">Gym &amp; rules</a></nav>
+    <div class="days" id="days" role="tablist" aria-label="Day of week"></div>
+    <div class="head" id="head"></div>
+  </div>
+</header>
+
+<style>
+main{padding-block:16px 120px}
+.note{background:var(--card);border-left:4px solid var(--ball);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+.blk{border-top:1px solid var(--line);padding-top:4px;margin-bottom:6px}
+.bh{width:100%;display:flex;align-items:center;gap:10px;padding:12px 0;text-align:left}
+.bh h2{font-size:26px;margin:0;flex:1}
+.bh .ct{font-weight:600;color:var(--sub);font-size:15px;white-space:nowrap}
+.bh .car{width:12px;height:12px;border-right:2.5px solid var(--sub);border-bottom:2.5px solid var(--sub);transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px}
+.blk.shut .car{transform:rotate(-45deg);margin-bottom:0}
+.blk.shut ul{display:none}
+ul.rows{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.row{background:var(--card);border-radius:14px;overflow:hidden}
+.row.done{background:var(--done)}
+.rt{display:flex;align-items:stretch}
+.chk{flex:none;width:52px;display:grid;place-items:center}
+.chk::before{content:"";width:24px;height:24px;border-radius:7px;border:2px solid var(--wood)}
+.row.done .chk::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 4px var(--done)}
+.nm{flex:1;text-align:left;padding:12px 12px 12px 0;display:grid;gap:2px}
+.nm b{font-weight:600;font-size:17px;line-height:1.25}
+.row.done .nm b{color:var(--sub)}
+.nm small{font-size:14px;color:var(--sub)}
+.nm small .rest{white-space:nowrap}
+.tag{justify-self:start;font-size:13px;font-weight:700;color:var(--ball2)}
+.how{padding:0 14px 14px 52px;font-size:15.5px}
+.how[hidden]{display:none}
+.how ol,.how ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.how p{margin:0 0 8px}
+.how li b{font-weight:700}
+.rest-day{display:grid;gap:10px}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+.tbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.tin{display:flex;align-items:center;gap:8px;padding-block:10px}
+.clock{font:700 30px/1 "Barlow Condensed";min-width:64px;font-variant-numeric:tabular-nums}
+.clock.run{color:var(--ball2)}
+.tb{min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
+.tb.x{margin-left:auto;background:transparent;color:var(--sub)}
+.search{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:12px}
+.cat{font:700 22px "Barlow Condensed";margin:18px 0 8px}
+.info h2{font-size:26px;margin:22px 0 8px}
+.info ul{padding-left:20px;margin:0;display:grid;gap:6px}
+.info p{margin:0 0 8px}
+.wk{width:100%;border-collapse:collapse;font-size:15px}
+.wk td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.wk td:first-child{font-weight:700;width:3em}
+.small{font-size:13px;color:var(--sub)}
+a{color:var(--ball2)}
+</style>
+<div class="tbar" id="tbar" hidden>
+  <div class="wrap tin">
+    <span class="clock" id="clock" aria-live="polite">0:00</span>
+    <button class="tb" data-t="30">0:30</button><button class="tb" data-t="60">1:00</button><button class="tb" data-t="90">1:30</button><button class="tb" data-t="120">2:00</button>
+    <button class="tb x" id="tstop">Stop</button>
+  </div>
+</div>
+
+<script>
+{
+const D={
+w_raise:{n:"Raise: jog or jump rope",c:"Warmup",s:["2 min easy jog or jump rope.","High knees 30 s: jog in place, knees to hip height.","Butt kicks 30 s: jog in place, heels flick up toward your butt."]},
+w_ankle:{n:"Knee-to-wall ankle rocks",c:"Warmup",s:["Foot a few inches from a wall, heel flat.","Drive the knee forward to touch the wall without the heel lifting.","Inch the foot back until the heel just stays down. 10 per side."]},
+w_hip:{n:"Half-kneeling hip flexor stretch",c:"Warmup",s:["Back knee down, front foot flat.","Squeeze the back-leg glute and tuck your pelvis under.","Shift slightly forward until the front of the back hip stretches. 30 s per side."]},
+w_9090:{n:"90/90 hip switches",c:"Warmup",s:["Sit with both knees bent to 90°, both pointing the same way.","Rotate both knees to the other side, chest tall.","10 switches total."]},
+w_wgs:{n:"World's Greatest Stretch",c:"Warmup",s:["Long lunge, both hands down inside the front foot.","Drop the inside elbow toward the front ankle.","Then rotate that arm up to the ceiling, eyes following. 3 per side."]},
+w_act:{n:"Activation: slides, pogos, jumps",c:"Warmup",s:["Defensive slides 2 × 20 s: low stance, push off the trail foot, feet never cross.","Pogo hops ×15: small quick hops off the balls of your feet, almost no knee bend.","3 fast, full vertical jumps. Just wake the legs up."]},
+w_tt:{n:"Pound dribbles + triple-threat check",c:"Warmup",s:["Pound dribble hard 30 s, alternating hands.","Then 5 catches: self-pass toward a wing (toss it out with backspin so it bounces back to you).","Pivot on your left foot to face the rim right away. Right foot slightly ahead, knees bent.","Ball low in your right hip pocket, elbows out. Never lift it overhead.","Don't decide your move before the catch: defender close → jab, crowding → rip through."]},
+w_form:{n:"Form shooting from 3 ft",c:"Shooting",s:["3 ft from the rim, one hand, elbow under the ball.","High arc, snap the wrist so fingers point into the rim, hold the follow-through until it lands.","Back up one step after every 5 makes. Warmup: stop at 10 makes.","Release Angle says flat → shoot up and over the front rim, finish with the elbow above your eyebrow."]},
+heavy:{n:"Heavy ball: 10 stationary drills",c:"Handling",p:"Wide, low stance. Pound hard below the knees, eyes up, off-arm up. 30 s or 20 reps each, 10 s rest. Heavy ball is for dribbling only, never shooting.",s:["<b>Tiny fingertip taps:</b> dribble at ankle height with fingertips, tapping side to side as fast as you can.","<b>Double cross → between:</b> cross R to L, back L to R, then step the left foot forward and go between the legs R to L.","<b>In-and-out → cross → behind back:</b> push the ball toward your middle, roll the hand over the top and pull it back out, then cross, then wrap it behind your back. 10 starting right, 10 left.","<b>Continuous between:</b> between the legs every bounce, scissoring which foot is forward.","<b>In-and-out → cross, continuous:</b> right in-and-out, cross, left in-and-out, cross. Keep going.","<b>Between → double behind back:</b> one between, then behind the back twice.","<b>Between → cross → in-and-out:</b> 10 starting right, 10 left.","<b>Between → triple between:</b> one between, a beat, then three fast ones. 10 each side.","<b>Tiny rapid in-and-out → cross:</b> drill 5 at ankle height, full speed.","<b>Cross → behind back:</b> 10 one way, then 10 the other."]},
+tennis:{n:"Tennis ball eyes-up drills",c:"Handling",p:"Basketball in one hand, tennis ball in the other. Pound at knee height. About 30 s per side. Clean catches before speed.",s:["<b>3-speed cross:</b> basketball right, tennis ball left. A: two dribbles, then cross the basketball while flipping the tennis ball to the other hand. B: one dribble then swap. C: swap every bounce.","<b>Underhand toss:</b> pound right; left hand tosses the tennis ball underhand to just above head height, out front, and catches. Switch.","<b>Overhand snatch:</b> same, but catch by grabbing down on it from above, palm down.","<b>Toss and double cross:</b> toss up with the left, cross L and back R while it bounces once, catch with the left. Two bounces OK while learning.","<b>Moving toss and between:</b> jog up the floor dribbling right, toss with the left, go between to the left hand, catch the tennis ball with the free right hand after one bounce. Come back with hands switched."]},
+zigzag:{n:"Zig-zag protect and attack",c:"Handling",s:["Start in a baseline corner. Dribble diagonally toward the middle for 3–4 steps.","Plant the outside foot hard and change to the opposite diagonal. Repeat to the far baseline, jog back.","On every change: drop your hips, put your shoulder between the imaginary defender and the ball, off-arm up as a bar.","Rotate moves: crossover, between, behind the back, spin.","<b>Spin:</b> plant the front foot, pull the ball tight to your hip with your hand on top, turn your back through the move, switch hands as you come out facing up court.","Speed only goes up when the ball never leaves your hip."]},
+rip:{n:"Rip-through: 3 levels",c:"Footwork",p:"The rip: swing the ball hard from one hip to the other below your knees while your right foot steps past the defender's hip. Then one hard dribble to a layup. 5 each direction per level: slow, 75%, full speed.",s:["<b>Level 1, jump stop and rip:</b> from the top, self-pass toward the wing marker. Land on both feet at once, ball on the outside hip. Rip low, one dribble, layup.","<b>Level 2, pivot and rip:</b> from the line or wing, step in, plant the inside foot as pivot, square up, rip low, one dribble, layup.","<b>Level 3, pop out and rip:</b> start at the block or elbow, sprint to the wing marker, catch the self-pass on the move, pivot square, rip, one dribble, full-speed layup."]},
+jab:{n:"Jab and go",c:"Footwork",s:["Triple threat at a slot or wing, left foot as pivot.","<b>Jab:</b> a short sharp step with the right foot, 6–12 in, sideways or slightly back. Never straight ahead.","<b>Sell it:</b> eyes, ball and jab foot move the same way at the same moment.","<b>Defender stays still:</b> long second step with the same foot past their hip, rip low, push the ball out on the first dribble.","<b>Defender shifts toward the jab:</b> cross-step: swing the right foot across to the left, sweep the ball low with it, drive left.","Attack wide, turn the corner tight, lean your shoulder into their hip.","Mix the reads randomly. Work both slots and both wings."]},
+counters:{n:"Jab counters",c:"Footwork",s:["<b>Rocker step:</b> jab right, bring the foot back and rock your weight back as if to shoot, then jab again and drive right.","<b>Step-back three:</b> a step inside the arc, jab hard, push off the jab foot back behind the line, land balanced, shoot.","<b>Zero-dribble jumper:</b> jab, picture the defender falling back, bring the foot under you and rise straight into the shot."]},
+footwork:{n:"Pull-up footwork (use on every pull-up)",c:"Shooting",s:["<b>1–2 step (default):</b> pick up as the inside foot lands (1), plant the outside foot (2), toes to the rim, rise straight up.","<b>Hop:</b> pick up and hop, landing on both feet at once. Use it when out of rhythm.","<b>Outside-leg stop:</b> land the outside foot first to stop short fast, as if help stepped in front of you.","<b>Pump fake first:</b> ball to forehead, legs still bent, eyes on rim, then 1–2 dribbles and rise.","<b>Fast pickup:</b> floor to shooting pocket (just above the waist, right side) in one motion."]},
+pull13:{n:"Pull-up drills 1–3",c:"Shooting",s:["<b>Dribble drop:</b> from a slot, one hard dribble toward the elbow. On it, touch your off-hand fingertips to the floor (drops the inside shoulder). Come up into a 1–2 and pull up. 5 right, 5 left.","<b>Speed stop + inverted:</b> cross to change direction, then a quick 1–2 (inside foot, then outside) into a pull-up. Inverted: going right, land right then left; hold the ball a beat longer on the pickup. Both directions.","<b>Drift + fade:</b> drift: attack the elbow, jump and float 1–2 ft sideways, square your shoulders in the air. Fade: one dribble to the elbow, shot fake, jump slightly back away from the rim. Elbow under the ball on both."]},
+pull45:{n:"Pull-up drills 4–5",c:"Shooting",s:["<b>Push-stop pull-up:</b> at a slot, one explosive push step with the inside foot as if driving, stop hard on that same foot, bring the other foot in, rise straight up. Both directions.","<b>Toe taps into a pull-up:</b> start at the nail. Bounce toward an elbow with tiny quick foot taps, letting the ball sit in your hand a split second longer each dribble (no palm under: that's a carry). Pick up at shoulder, hip or knee height and pull up. 5 to each elbow, then all 5 spots: short corner, elbow, nail, elbow, short corner."]},
+threes:{n:"Slot and wing threes",c:"Shooting",s:["From inside the arc, self-pass to a slot or wing marker.","Feet set and hands up as a target before the ball arrives; hop or 1–2 into the catch facing the rim.","Shoot in one motion. 5 per spot, rotate all 4.","Mix in the jab step-back three.","<b>Last 2 minutes tired:</b> sprint to half-court and back before every shot."]},
+advance:{n:"Pressure advances (warm-up trips)",c:"Partner",s:["<b>Calm advance:</b> full court against tight pressure. Don't try to beat them, just don't get sped up.","<b>Fewest dribbles:</b> same trip, as slowly as possible, as few dribbles as possible.","If they'll help: <b>off-arm swipe</b> (they reach, you brush the hand away with your forearm, 3 trips) and <b>retreat dribble</b> (they close out hard, you take 1–2 low bounces back, eyes up, then explode, 3 trips)."]},
+lane:{n:"Lane-to-lane game to 5",c:"Partner",s:["Start under the basket with the ball. Defender guards tight; their only goal is a steal.","Bring it to half-court staying between the two lane lines (extended). Never turn your back.","Survive with your off-arm, changes of speed and sudden drops in level.","Touch half-court, both touch the line, then play live 1v1 back to the original basket.","A steal means they attack the rim right away.","Only rim finishes count. Score = stay on offense; stopped = switch. First to 5."]},
+paint:{n:"Paint turn-toward game to 4",c:"Partner",s:["Both stay inside the paint. You dribble, they defend live.","1 point every time you turn toward the defender (chest open, still seeing the floor) instead of turning your back.","First to 4, then switch."]},
+cues:{n:"1v1 games: live cues",c:"Partner",s:["<b>Fewest dribbles:</b> every bounce is a steal chance. Walk it up calm.","<b>Float dribble:</b> let the ball rest in the palm a split second at the top of each bounce. No palm under it.","<b>Hip pocket after every cross.</b>","<b>Off-arm up:</b> forearm as a bar, never a push.","<b>Retreat when trapped:</b> two low bounces back, eyes up, reset.","<b>Stay low:</b> at 6'3\" you drift upright. Hips down whenever a defender is in arm's reach."]},
+post:{n:"Post-game checklist",c:"Recovery",s:["3 min easy walk or slow shoot-around.","Calf stretch on the slant and hip flexor stretch, 45 s per side. Wrist stretches 15 s palm up, 15 s palm down.","Full bottle of water now, a real meal with protein within the hour.","Check ankles, knees, back, neck. New numbness, tingling, shooting pain or a back tweak: stop training and call a clinician."]},
+cool:{n:"Cooldown",c:"Recovery",s:["Easy walk 2–3 min.","Hip flexor and calf stretch, 45 s per side."]},
+trap:{n:"Trap-bar deadlift (or goblet squat)",c:"Lift",s:["Stand in the middle of the bar, handles at your sides.","Push hips back and down, chest up, back flat, grip the handles.","Push the floor away and stand tall. Lower under control.","No trap bar: hold one dumbbell at your chest and squat."]},
+split:{n:"ATG split squat, dumbbells",c:"Lift",s:["Front foot on the slant board (or flat), dumbbells at your sides.","Sink until the back knee nears the floor; let the front knee travel past the toes.","Stand up through the front foot. Only go as deep as stays clean."]},
+hamcurl:{n:"Hamstring curl machine",c:"Lift",s:["Pad just above the heels, knees lined up with the machine's pivot.","Curl the heels toward your butt, squeeze 1 s, lower over 2–3 s."]},
+tib:{n:"Tibialis raise",c:"Lift",s:["Back against a wall, heels out in front (on the slant if you have it).","Pull your toes up toward your shins as high as they go, lower slowly."]},
+calves:{n:"Calf raises, straight then bent knee",c:"Lift",s:["Full stretch at the bottom, full lift at the top, pause 1 s.","Do the straight-knee sets, then the bent-knee sets (knees forward)."]},
+goblet:{n:"Goblet squat or leg press",c:"Lift",s:["Goblet: dumbbell held vertical at your chest, feet shoulder width.","Sit down between your heels, elbows inside the knees, chest up. Stand."]},
+bench:{n:"Dumbbell bench press",c:"Lift",s:["Lie flat, feet on the floor, shoulder blades pinched together.","Lower the dumbbells to chest level, elbows about 45° from your body. Press up."]},
+pulldown:{n:"Lat pulldown",c:"Lift",s:["Grip a bit wider than shoulders, thighs locked under the pad.","Pull the bar to your upper chest by driving the elbows down. Control it up."]},
+patrick:{n:"Patrick step",c:"Lift",s:["Stand on a low step on one leg.","Bend that knee forward over the toes until the other heel taps the floor, then stand. Slow."]},
+backext:{n:"Back extension",c:"Lift",s:["Hips on the pad, ankles locked.","Hinge down with a flat back, then rise until your body is in a straight line. Don't over-arch."]},
+incline:{n:"Incline dumbbell press",c:"Lift",s:["Bench at about 30°. Shoulder blades back and down.","Lower to upper chest, press up and slightly in."]},
+row:{n:"Seated cable row",c:"Lift",s:["Chest tall, slight knee bend.","Pull the handle to your stomach by driving the elbows back, squeeze the shoulder blades, return slowly."]},
+ohp:{n:"Dumbbell shoulder press",c:"Lift",s:["Seated or standing, dumbbells at shoulder height.","Press overhead without arching your lower back. Lower to the shoulders."]},
+pullup:{n:"Pull-ups (assisted if needed)",c:"Lift",s:["Hang with arms straight, shoulders pulled down.","Pull until your chin clears the bar, lower all the way. Use the assist machine or a band if you can't get 5."]},
+arms:{n:"Curls + triceps pushdowns",c:"Lift",s:["Curls: elbows pinned at your sides, no swinging.","Pushdowns at the cable right after: elbows pinned, push down to straight arms."]},
+walk:{n:"Morning walk",c:"Rest day",s:["Your usual walk. That's the main job today."]},
+film:{n:"Film study, 15 min (optional)",c:"Rest day",s:["Watch any real game or the Gap Theory and 4-Out 1-In breakdowns.","Find the three driving gaps: the two between neighbouring defenders, plus the baseline.","4-Out 1-In spacing: four players about 15 ft apart (two slots, two wings), one post on the block opposite the ball.","After passing, face-cut (in front of your defender) to the rim; if overplayed, back-cut.","On the catch: open → shoot, else pass to a cutter, else drive the gap a cut just opened."]},
+homemob:{n:"Home mobility, 10 min (optional)",c:"Rest day",s:["Door-frame hang 2 × 25 s, shoulders relaxed.","Chin tucks 2 × 10, 5 s hold.","Knee-to-wall ankle rocks 10 per side.","Bodyweight tibialis raises 2 × 20. Skip it all if you're sore."]}
+};
+const WARM={t:"Warmup",min:10,k:"w",items:[["w_raise","3 min"],["w_ankle","10 per side"],["w_hip","30 s per side"],["w_9090","×10"],["w_wgs","3 per side"],["w_act","2 min"],["w_tt","30 s + 5 catches"],["w_form","until 10 makes"]]};
+const COOL={t:"Cooldown",min:5,k:"p",items:[["cool","5 min"]]};
+const L=(id,dose,rest)=>[id,dose,rest];
+const S={
+1:{t:"Pressure handling + lower body",court:"Gym A or B",note:"Jan–Mar: finish before 4:30 PM. Youth league may use the gyms Mon–Thu evenings.",blocks:[WARM,{t:"Ball",min:40,k:"b",items:[["heavy","7 min · all 10"],["tennis","7 min · drills 1–4"],["zigzag","6 min · 3 trips"],["rip","10 min · 3 levels"],["jab","10 min · both slots and wings"]]},{t:"Lift",min:35,k:"l",items:[L("trap","3 × 6–8","2 min"),L("split","3 × 8 per side","90 s"),L("hamcurl","3 × 10","90 s"),L("tib","2 × 20","60 s"),L("calves","2 × 15 each","60 s")]},COOL]},
+3:{t:"Shooting + full body",court:"Gym A or B",note:"Ball AI Release Angle callouts on. Jan–Mar: finish before 4:30 PM.",blocks:[WARM,{t:"Ball",min:40,k:"b",items:[["w_form","5 min"],["footwork","on every pull-up"],["pull13","15 min · 5 per side"],["pull45","10 min"],["threes","10 min · last 2 tired"]]},{t:"Lift",min:35,k:"l",items:[L("goblet","3 × 10","90 s"),L("bench","3 × 8–10","2 min"),L("pulldown","3 × 10","90 s"),L("patrick","2 × 12 per side","60 s"),L("backext","2 × 12","60 s")]},COOL]},
+5:{t:"Mixed ball + upper body",court:"Gym B only",note:"Gym B only, so expect company. Busier 3–6 PM. Crowded: stay with stationary handling.",blocks:[WARM,{t:"Ball",min:40,k:"b",items:[["heavy","4 min · drills 1, 2, 5, 9"],["tennis","4 min · drill 5 only"],["zigzag","4 min · 2 trips"],["counters","10 min"],["pull13","9 min · drill 1"],["pull45","9 min · drill 4–5, then threes"]]},{t:"Lift",min:35,k:"l",items:[L("incline","3 × 8–10","2 min"),L("row","3 × 10","90 s"),L("ohp","2 × 10","90 s"),L("pullup","3 × 5–8","2 min"),L("arms","2 × 12 each","60 s")]},COOL]},
+0:{t:"Ball + 1v1 games",court:"Gym B only",note:"No lifting today. 12–4 PM is members-only, usually the quietest window.",blocks:[WARM,{t:"Ball",min:25,k:"b",items:[["heavy","10 min · all 10"],["pull13","8 min · elbow pull-ups"],["threes","7 min"]]},{t:"1v1",min:35,k:"l",items:[["advance","2–3 trips each"],["lane","first to 5"],["paint","first to 4"],["cues","rest of the time"]]},{t:"Post-game",min:15,k:"p",items:[["post","10–15 min"]]}]}
+};
+const REST={t:"Rest day",court:"No gym",note:"Recovery is where the lifting turns into muscle. Eat well: about 140–175 g protein.",blocks:[{t:"Today",min:0,k:"r",items:[["walk","daily"],["film","15 min"],["homemob","10 min"]]}]};
+const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const st={};try{Object.assign(st,JSON.parse(localStorage.getItem("pb1")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("pb1",JSON.stringify(st))}catch(e){}};
+st.done=st.done||{};st.shut=st.shut||{};
+const now=new Date(),todayDow=now.getDay();
+let sel=todayDow,open=new Set();
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dateFor=dw=>{const d=new Date(now);d.setDate(d.getDate()+(dw-todayDow));return d};
+const sess=dw=>S[dw]||REST;
+const tm=m=>{const h=12+Math.floor(m/60),mm=m%60;return (h>12?h-12:h)+":"+String(mm).padStart(2,"0")};
+const $=id=>document.getElementById(id);
+function extraNote(d){const k=ymd(d);if(k==="2026-12-04")return "Today only: add the 5-minute ATG retest to your warmup (knee-to-wall inches, split-squat depth) and log it in your Six-Week Training Log.";return ""}
+function renderDays(){$("days").innerHTML=DN.map((n,i)=>{const d=dateFor(i);return `<button class="day${S[i]?" gym":""}${i===sel?" sel":""}${i===todayDow?" today":""}" role="tab" aria-selected="${i===sel}" data-d="${i}"><span>${n}</span><b>${d.getDate()}</b><i></i></button>`}).join("")}
+function counts(dw){const s=sess(dw),k=ymd(dateFor(dw));let a=0,b=0;s.blocks.forEach((bl,bi)=>bl.items.forEach(it=>{b++;if(st.done[k+":"+bi+":"+it[0]])a++}));return [a,b]}
+function renderHead(){const s=sess(sel),d=dateFor(sel),[a,b]=counts(sel);
+let strip="";if(S[sel]){let t=0;strip=`<div class="strip">${s.blocks.map((bl,bi)=>{const k=ymd(d),n=bl.items.length,dn=bl.items.filter(it=>st.done[k+":"+bi+":"+it[0]]).length,el=`<button class="seg ${bl.k}" style="flex:${bl.min}" data-jump="${bi}"><span>${bl.t}</span><em>${tm(t)}</em><i class="fill" style="width:${n?dn/n*100:0}%"></i></button>`;t+=bl.min;return el}).join("")}</div>`}
+$("head").innerHTML=`<h1>${s.t}</h1><div class="meta"><span>${DL[sel]}, ${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span><span class="pill">${s.court}</span>${S[sel]?`<span class="pill">90 min · ${a}/${b} done</span>`:""}</div>${strip}`}
+function row(it,key,bi){const d=D[it[0]],k=key+":"+bi+":"+it[0],on=!!st.done[k],o=open.has(bi+":"+it[0]);
+return `<li class="row${on?" done":""}"><div class="rt"><button class="chk" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${d.n} done"></button><button class="nm" data-o="${bi}:${it[0]}" aria-expanded="${o}"><b>${d.n}</b><small>${it[1]}${it[2]?` · <span class="rest">rest ${it[2]}</span>`:""}</small><span class="tag">${o?"Hide how":"How to"}</span></button></div><div class="how"${o?"":" hidden"}>${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol></div></li>`}
+function renderToday(){const s=sess(sel),key=ymd(dateFor(sel)),ex=extraNote(dateFor(sel));
+$("main").innerHTML=(ex?`<div class="note">${ex}</div>`:"")+`<div class="note">${s.note}</div>`+s.blocks.map((bl,bi)=>{const sh=st.shut[sel+":"+bi];return `<section class="blk${sh?" shut":""}" id="b${bi}"><button class="bh" data-shut="${sel}:${bi}" aria-expanded="${!sh}"><h2>${bl.t}${bl.min?` · ${bl.min} min`:""}</h2><span class="ct">${bl.items.filter(it=>st.done[key+":"+bi+":"+it[0]]).length}/${bl.items.length}</span><span class="car"></span></button><ul class="rows">${bl.items.map(it=>row(it,key,bi)).join("")}</ul></section>`}).join("");
+$("tbar").hidden=!S[sel]}
+function renderDrills(){const q=(st.q||"").toLowerCase(),cats=[...new Set(Object.values(D).map(d=>d.c))];
+$("main").innerHTML=`<input class="search" id="q" type="search" placeholder="Search drills, e.g. rip, spin, pull-up" value="${(st.q||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" aria-label="Search drills">`+cats.map(c=>{const ids=Object.keys(D).filter(id=>D[id].c===c&&(!q||(D[id].n+" "+(D[id].p||"")+" "+D[id].s.join(" ")).toLowerCase().includes(q)));return ids.length?`<div class="cat">${c}</div><ul class="rows">${ids.map(id=>{const o=open.has("lib:"+id);return `<li class="row"><div class="rt"><button class="nm" style="padding-left:14px" data-o="lib:${id}" aria-expanded="${o}"><b>${D[id].n}</b><span class="tag">${o?"Hide how":"How to"}</span></button></div><div class="how" style="padding-left:14px"${o?"":" hidden"}>${D[id].p?`<p>${D[id].p}</p>`:""}<ol>${D[id].s.map(x=>`<li>${x}</li>`).join("")}</ol></div></li>`}).join("")}</ul>`:""}).join("")||`<p>No drill matches that.</p>`;
+$("tbar").hidden=true}
+function renderInfo(){$("main").innerHTML=`<div class="info">
+<h2>The week</h2><table class="wk"><tbody>${[1,3,5,0].map(i=>`<tr><td>${DN[i]}</td><td>${S[i].t}<br><span class="small">${S[i].court} · 90 min</span></td></tr>`).join("")}<tr><td>Rest</td><td>Tue, Thu, Sat: walk, optional film or home mobility</td></tr></tbody></table>
+<h2>Court availability</h2><ul><li><b>Saturday:</b> no open court. The county's SWISH youth basketball league plays YMCA games from about 9 AM into the afternoon, nearly every Saturday through March.</li><li><b>Mon and Wed:</b> both gyms are basketball all day. Best days for markers and full-court work.</li><li><b>Fri and Sun:</b> Gym B only (Gym A is volleyball).</li><li><b>Jan–Mar:</b> Jr. NBA ran Mon–Thu 4:30–8:30 PM last season. Plan weekday sessions before 4:30.</li></ul>
+<h2>How to progress</h2><ul><li>Stop every set with 2–3 reps left. Hit the top of the rep range on every set → add the smallest weight jump next time.</li><li>First two weeks: lighter than you think. Learn the lifts first.</li><li>Basketball: progress speed and pressure, not minutes.</li><li>Every fifth week: drop one set from every lift.</li></ul>
+<h2>Eating to add muscle</h2><p>About 140–175 g protein a day and a bit more food than you burn, aiming for about half a pound a week. Scale flat for two weeks → add about 250 calories a day.</p>
+<h2>Rules</h2><ul><li>Ball work before lifting, every gym day.</li><li>Heavy ball: dribbling only, never jump shots.</li><li>Moving warmup before playing; long stretch holds only after.</li><li>New numbness, tingling, shooting pain or a back tweak: stop and call a clinician.</li></ul>
+<p class="small" style="margin-top:18px">The full written plan stays in your Weekly Training Plan doc. Checkmarks here are saved on this device only.</p></div>`;$("tbar").hidden=true}
+let view="today";
+function render(){view=["drills","info"].includes(location.hash.slice(1))?location.hash.slice(1):"today";["today","drills","info"].forEach(v=>$("n-"+v).classList.toggle("on",v===view));renderDays();renderHead();
+document.querySelector(".days").style.display=view==="today"?"":"none";$("head").style.display=view==="today"?"":"none";
+if(view==="today")renderToday();else if(view==="drills")renderDrills();else renderInfo()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const x=b.dataset;
+if(x.d!=null){sel=+x.d;open.clear();render();scrollTo(0,0);return}
+if(x.k){st.done[x.k]=!st.done[x.k];if(!st.done[x.k])delete st.done[x.k];save();render();return}
+if(x.o){open.has(x.o)?open.delete(x.o):open.add(x.o);render();return}
+if(x.shut){st.shut[x.shut]=!st.shut[x.shut];save();render();return}
+if(x.jump!=null){const el=$("b"+x.jump);if(el){st.shut[sel+":"+x.jump]=false;save();render();$("b"+x.jump).scrollIntoView({behavior:"smooth"})}return}
+if(x.t){startT(+x.t);return}
+if(b.id==="tstop"){stopT()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){st.q=e.target.value;save();const p=e.target.selectionStart;renderDrills();const q=$("q");q.focus();q.setSelectionRange(p,p)}});
+let end=0,tick=null;
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function startT(s){end=Date.now()+s*1000;clearInterval(tick);tick=setInterval(upd,250);upd()}
+function stopT(){clearInterval(tick);tick=null;$("clock").textContent="0:00";$("clock").classList.remove("run")}
+function upd(){const left=Math.max(0,Math.ceil((end-Date.now())/1000));$("clock").textContent=fmt(left);$("clock").classList.toggle("run",left>0);if(!left){clearInterval(tick);tick=null;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
+window.addEventListener("hashchange",render);
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
