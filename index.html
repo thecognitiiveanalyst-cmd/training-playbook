@@ -4,59 +4,144 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Training Playbook</title>
-<meta name="theme-color" content="#f26a1b">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-/* VOICE everyday: a gym-floor tool read between sets, one thumb, no scrolling hunts
-   IDEA a coach's clipboard card for today's session: one day, one card, tap a drill to flip its how-to open
-   PICTURE the session strip: warmup / ball / lift / cooldown drawn to scale with hanging start times
-   COLOUR basketball orange field up top, hardwood tan support, ink on white (warm black at night), green for done
-   TYPE Barlow Condensed for titles and times, Barlow for text
-   LAYOUT phone: orange band with day strip + title + strip, then collapsible blocks, sticky timer at foot; laptop: same column, 720px max */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#17130e,#f4efe8);--sub:light-dark(#6d655b,#a89f93);--card:light-dark(#f7f2eb,#1e1b18);--line:light-dark(#e7dfd3,#2e2a25);--ball:#f26a1b;--ball2:light-dark(#d9530a,#ff8a45);--wood:light-dark(#c98a4b,#d6a067);--done:light-dark(#e6f4e3,#1b2a1c);--ok:light-dark(#2b8a3e,#5ccf74)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE locker room: a pro training tool read mid-set from arm's length, one thumb
+   IDEA a dark film-room board for today's session; the timer takes over the screen when it runs
+   COLOUR near-black field, warm off-white ink, one deep basketball orange for action and progress, quiet grey for rest
+   TYPE Barlow Condensed 700 uppercase for titles and every number, Barlow for text
+   LAYOUT phone first: day chips, big title, block strip, flat list blocks, docked clock bar; 720px max on laptop */
+:root{color-scheme:dark;--bg:#0b0b0c;--ink:#f4f1ec;--sub:#a29b92;--dim:#8a847c;--card:#151516;--card2:#1d1d1f;--line:#252527;--ball:#ff7a2e;--ball-ink:#170a02;--ok:#ff7a2e;--rest:#c9c4bd;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ball2);outline-offset:2px}
-.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ball);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+.num{font-family:"Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+
+/* header */
+.top{padding-top:env(safe-area-inset-top,0px)}
+.nav{display:flex;gap:2px;padding-block:14px 8px;border-bottom:1px solid var(--line)}
+.nav a{flex:1;text-align:center;color:var(--sub);text-decoration:none;font-weight:600;font-size:15px;padding:10px 4px;border-bottom:2px solid transparent;margin-bottom:-9px;transition:color .2s}
+.nav a.on{color:var(--ink);border-color:var(--ball)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:16px 8px}
+.day{display:grid;place-items:center;gap:2px;min-height:58px;border-radius:14px;color:var(--sub);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;transition:background .25s var(--ease),color .25s}
+.day b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink);letter-spacing:0}
+.day i{width:5px;height:5px;border-radius:50%;background:transparent}
+.day.gym i{background:var(--ball)}
+.day.today{background:var(--card)}
+.day.sel{background:var(--ball);color:var(--ball-ink)}
+.day.sel b{color:var(--ball-ink)}
+.day.sel.gym i{background:var(--ball-ink)}
+.head{padding-block:10px 18px}
+.head h1{font-size:clamp(40px,11vw,60px);line-height:.92;margin:0 0 10px;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;color:var(--sub);align-items:center}
+.pill{font-weight:600;white-space:nowrap;color:var(--ink)}
+.h1b{display:block;color:var(--ball);font-size:.62em;line-height:1.1;margin-top:4px}
+.strip{display:flex;gap:4px;margin-top:20px;padding-bottom:26px}
+.seg{position:relative;height:8px;border-radius:4px;background:var(--card2);padding:0;overflow:visible}
+.seg span{position:absolute;left:0;top:14px;font:700 12px/1 "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seg em{position:absolute;left:0;top:29px;font:600 12px "Barlow Condensed";font-style:normal;color:var(--dim);white-space:nowrap}
+.seg .fill{position:absolute;left:0;top:0;height:8px;border-radius:4px;background:var(--ball);transition:width .4s var(--ease)}
+.seg.sm span,.seg.sm em{display:none}
+.seg.now{background:#3a2a20}.seg.now span{color:var(--ball)}
+
+/* session body */
+main{padding-block:14px 200px}
+.note{color:var(--sub);font-size:15px;padding:12px 0 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.blk{margin-bottom:8px}
+.bh{width:100%;display:flex;align-items:baseline;gap:12px;padding:18px 0 8px;text-align:left}
+.bh h2{font-size:28px;margin:0;flex:1;line-height:1}
+.bh .ct{font:600 16px "Barlow Condensed";color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bh .car{width:10px;height:10px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .25s var(--ease);margin:0 4px 3px}
+.blk.shut .car{transform:rotate(-45deg);margin-bottom:0}
+.blk.shut ul{display:none}
+ul.rows{list-style:none;margin:0;padding:0}
+.row{border-top:1px solid var(--line);transition:opacity .3s}
+.row:last-child{border-bottom:1px solid var(--line)}
+.rt{display:flex;align-items:stretch}
+.chk{flex:none;width:48px;display:grid;place-items:center start}
+.chk::before{content:"";width:24px;height:24px;border-radius:50%;border:2px solid #3a3a3d;transition:transform .25s var(--ease),background .25s,border-color .25s}
+.chk:active::before{transform:scale(.85)}
+.row.done .chk::before{background:var(--ball) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23170a02' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ball)}
+.nm{flex:1;text-align:left;padding:14px 10px 14px 0;display:grid;gap:3px}
+.nm b{font-weight:600;font-size:17px;line-height:1.25}
+.row.done .nm b{color:var(--dim);text-decoration:line-through;text-decoration-color:#3a3a3d}
+.nm small{font-size:14px;color:var(--sub)}
+.nm small .rest{white-space:nowrap}
+.tag{display:none}
+.how{padding:0 6px 16px 48px;font-size:15.5px;color:#d9d4cd}
+.how[hidden]{display:none}
+.how ol,.how ul{margin:0;padding-left:20px;display:grid;gap:7px}
+.how p{margin:0 0 10px;color:var(--sub)}
+.how li b{font-weight:700;color:var(--ink)}
+.gob{flex:none;align-self:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card2);color:var(--ink);font:700 15px "Barlow Condensed";letter-spacing:.03em;white-space:nowrap;font-variant-numeric:tabular-nums;transition:transform .15s}
+.gob:active{transform:scale(.95)}
+.gob b{color:var(--ball)}
+
+/* docked clock bar */
+.tbar{position:fixed;left:0;right:0;bottom:0;background:rgba(11,11,12,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.srow{display:flex;align-items:center;gap:12px;padding-top:12px}
+.sring{width:38px;height:38px;flex:none;transform:rotate(-90deg)}
+.sring[hidden]{display:none}
+.sclock{font:700 30px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.sseg{font-size:14px;font-weight:600;color:var(--sub);line-height:1.25}
+.sseg.alert{color:var(--ball)}
+.tin{display:flex;align-items:center;gap:8px;padding-block:10px 12px}
+.cw{display:grid;min-width:70px}
+.ivl{font:700 12px/1.1 "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.ivl.go{color:var(--ball)}.ivl.rest{color:var(--rest)}
+.clock{font:700 26px/1 "Barlow Condensed";font-variant-numeric:tabular-nums;color:var(--sub)}
+.clock.run{color:var(--ink)}
+.tb{min-height:44px;min-width:48px;padding:0 12px;border-radius:999px;background:var(--card2);font:700 16px "Barlow Condensed";letter-spacing:.03em;white-space:nowrap}
+.tb.x{margin-left:auto;background:transparent;color:var(--sub);font-family:Barlow;font-weight:600;font-size:15px}
+.sbtn{background:var(--ball);color:var(--ball-ink);padding:0 20px;text-transform:uppercase}
+
+/* giant timer overlay */
+.ov{position:fixed;inset:0;z-index:20;background:#060607;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));animation:ovin .3s var(--ease)}
+.ov[hidden]{display:none}
+@keyframes ovin{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
+.ovin{width:min(100%,440px);display:grid;justify-items:center;gap:6px;text-align:center}
+.ovl{font:700 22px/1 "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;color:var(--ball)}
+.ovl.rest{color:var(--rest)}
+.ovn{font-size:16px;color:var(--sub);min-height:24px}
+.ring{position:relative;width:min(84vw,380px);aspect-ratio:1;margin:18px 0 26px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.trk{fill:none;stroke:#1f1f21}
+.arc{fill:none;stroke:var(--ball);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .3s linear,stroke .3s}
+.arc.rest{stroke:var(--rest)}
+.ring .trk,.ring .arc{stroke-width:5}
+.sring .trk,.sring .arc{stroke-width:4}
+.big{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(84px,30vw,150px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ovb{display:flex;gap:10px}
+.ovb .tb{min-width:110px;min-height:52px;font-size:18px}
+.ovb .stop{background:var(--ball);color:var(--ball-ink)}
+
+/* other views */
+.search{width:100%;font-size:16px;padding:13px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:6px 0 12px}
+.cat{font:700 24px "Barlow Condensed";text-transform:uppercase;margin:22px 0 4px}
+.info h2{font-size:28px;margin:28px 0 10px}
+.info ul{padding-left:20px;margin:0;display:grid;gap:8px;color:#d9d4cd}
+.info p{margin:0 0 8px}
+.wk{width:100%;border-collapse:collapse;font-size:15px}
+.wk td{padding:11px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.wk td:first-child{font:700 17px "Barlow Condensed";text-transform:uppercase;width:3.2em;color:var(--ball)}
+.small{font-size:13px;color:var(--sub)}
+a{color:var(--ball)}
+.vid{display:flex;align-items:center;min-height:44px;margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--card);font-weight:600;text-decoration:none;line-height:1.3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<style>
-.top{background:var(--ball);color:#fff;padding-top:env(safe-area-inset-top,0px)}
-.nav{display:flex;gap:6px;padding-block:12px 6px}
-.nav a{flex:1;text-align:center;color:#fff;text-decoration:none;font-weight:600;padding:8px 4px;border-radius:999px;background:rgba(0,0,0,.12)}
-.nav a.on{background:#fff;color:#8a2f00}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:8px}
-.day{display:grid;place-items:center;gap:1px;min-height:52px;border-radius:12px;color:#fff;background:rgba(0,0,0,.10);font-weight:600;font-size:14px}
-.day b{font:700 20px/1 "Barlow Condensed",sans-serif}
-.day i{width:6px;height:6px;border-radius:50%;background:transparent}
-.day.gym i{background:#fff}
-.day.sel{background:#fff;color:#8a2f00}
-.day.sel.gym i{background:var(--ball)}
-.day.today{box-shadow:inset 0 0 0 2px #fff}
-.head{padding-block:6px 16px}
-.head h1{font-size:clamp(32px,8vw,44px);line-height:1.02;margin:0 0 6px;text-wrap:balance}
-.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:15px;align-items:center}
-.pill{background:rgba(0,0,0,.16);border-radius:999px;padding:3px 10px;font-weight:600;white-space:nowrap}
-.strip{display:flex;gap:3px;margin-top:14px;padding-bottom:22px}
-.seg{position:relative;height:46px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;padding:0 8px;color:#fff;font-weight:700;font-size:14px;overflow:visible;text-align:left}
-.seg.l{background:rgba(0,0,0,.22)}
-.seg.p{background:rgba(255,255,255,.12)}
-.seg span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.seg em{position:absolute;left:2px;top:50px;font:600 13px "Barlow Condensed";font-style:normal;opacity:.9;white-space:nowrap}
-.seg .fill{position:absolute;left:0;bottom:0;height:4px;border-radius:0 0 8px 8px;background:#fff}
-</style>
 <header class="top">
   <div class="wrap">
     <nav class="nav" aria-label="Views"><a href="#today" id="n-today">Session</a><a href="#drills" id="n-drills">Drill guide</a><a href="#info" id="n-info">Gym &amp; rules</a></nav>
@@ -65,75 +150,25 @@ h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01
   </div>
 </header>
 
-<style>
-main{padding-block:16px 190px}
-.note{background:var(--card);border-left:4px solid var(--ball);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px}
-.blk{border-top:1px solid var(--line);padding-top:4px;margin-bottom:6px}
-.bh{width:100%;display:flex;align-items:center;gap:10px;padding:12px 0;text-align:left}
-.bh h2{font-size:26px;margin:0;flex:1}
-.bh .ct{font-weight:600;color:var(--sub);font-size:15px;white-space:nowrap}
-.bh .car{width:12px;height:12px;border-right:2.5px solid var(--sub);border-bottom:2.5px solid var(--sub);transform:rotate(45deg);transition:transform .2s;margin:0 4px 4px}
-.blk.shut .car{transform:rotate(-45deg);margin-bottom:0}
-.blk.shut ul{display:none}
-ul.rows{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
-.row{background:var(--card);border-radius:14px;overflow:hidden}
-.row.done{background:var(--done)}
-.rt{display:flex;align-items:stretch}
-.chk{flex:none;width:52px;display:grid;place-items:center}
-.chk::before{content:"";width:24px;height:24px;border-radius:7px;border:2px solid var(--wood)}
-.row.done .chk::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 4px var(--done)}
-.nm{flex:1;text-align:left;padding:12px 12px 12px 0;display:grid;gap:2px}
-.nm b{font-weight:600;font-size:17px;line-height:1.25}
-.row.done .nm b{color:var(--sub)}
-.nm small{font-size:14px;color:var(--sub)}
-.nm small .rest{white-space:nowrap}
-.tag{justify-self:start;font-size:13px;font-weight:700;color:var(--ball2)}
-.how{padding:0 14px 14px 52px;font-size:15.5px}
-.how[hidden]{display:none}
-.how ol,.how ul{margin:0;padding-left:20px;display:grid;gap:6px}
-.how p{margin:0 0 8px}
-.how li b{font-weight:700}
-.rest-day{display:grid;gap:10px}
-</style>
 <main class="wrap" id="main"></main>
 
-<style>
-.tbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-.tin{display:flex;align-items:center;gap:8px;padding-block:10px}
-.clock{font:700 30px/1 "Barlow Condensed";min-width:64px;font-variant-numeric:tabular-nums}
-.clock.run{color:var(--ball2)}
-.tb{min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
-.tb.x{margin-left:auto;background:transparent;color:var(--sub)}
-.srow{display:flex;align-items:center;gap:10px;padding-top:10px}
-.sbtn{background:var(--ball);color:#fff;font-weight:700}
-.sclock{font:700 24px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
-.sseg{font-size:14px;font-weight:600;color:var(--sub);line-height:1.2}
-.sseg.alert{color:var(--ball2)}
-.cw{display:grid;min-width:76px}
-.ivl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);line-height:1.1}
-.ivl.go{color:var(--ok)}.ivl.rest{color:var(--ball2)}
-.gob{flex:none;align-self:center;margin-right:10px;min-height:44px;padding:0 12px;border-radius:10px;background:var(--ball);color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
-.search{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:12px}
-.cat{font:700 22px "Barlow Condensed";margin:18px 0 8px}
-.info h2{font-size:26px;margin:22px 0 8px}
-.info ul{padding-left:20px;margin:0;display:grid;gap:6px}
-.info p{margin:0 0 8px}
-.wk{width:100%;border-collapse:collapse;font-size:15px}
-.wk td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-.wk td:first-child{font-weight:700;width:3em}
-.small{font-size:13px;color:var(--sub)}
-a{color:var(--ball2)}
-.vid{display:flex;align-items:center;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--bg);font-weight:600;text-decoration:none;line-height:1.3}
-</style>
 <div class="tbar" id="tbar" hidden>
   <div class="wrap">
-    <div class="srow"><button class="tb sbtn" id="sgo">Start session</button><span class="sclock" id="sclock" aria-live="off"></span><span class="sseg" id="sseg"></span><button class="tb x" id="send" hidden>End</button></div>
-    <div class="tin"><span class="cw"><span class="ivl" id="ivl">Timer</span><span class="clock" id="clock" aria-live="polite">0:00</span></span>
+    <div class="srow"><button class="tb sbtn" id="sgo">Start session</button><svg class="sring" id="sring" viewBox="0 0 36 36" style="display:none" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15"/><circle class="arc" id="sarc" cx="18" cy="18" r="15" pathLength="100"/></svg><span class="sclock" id="sclock" aria-live="off"></span><span class="sseg" id="sseg"></span><button class="tb x" id="send" hidden>End</button></div>
+    <div class="tin"><button class="cw" id="cw" aria-label="Show timer full screen"><span class="ivl" id="ivl">Timer</span><span class="clock" id="clock">0:00</span></button>
     <button class="tb" data-t="30">0:30</button><button class="tb" data-t="60">1:00</button><button class="tb" data-t="90">1:30</button>
     <button class="tb x" id="tstop">Stop</button></div>
   </div>
 </div>
 
+<div class="ov" id="ov" hidden role="dialog" aria-label="Timer">
+  <div class="ovin">
+    <div class="ovl" id="ovl">Go</div>
+    <div class="ovn" id="ovn"></div>
+    <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="arc" id="arc" cx="50" cy="50" r="45" pathLength="100"/></svg><div class="big" id="big" aria-live="polite">0:00</div></div>
+    <div class="ovb"><button class="tb" id="omin">Hide</button><button class="tb stop" id="ostop">Stop</button></div>
+  </div>
+</div>
 <script>
 {
 const D={
@@ -238,10 +273,10 @@ const $=id=>document.getElementById(id);
 function renderDays(){$("days").innerHTML=DN.map((n,i)=>{const d=dateFor(i);return `<button class="day${S[i]?" gym":""}${i===sel?" sel":""}${i===todayDow?" today":""}" role="tab" aria-selected="${i===sel}" data-d="${i}"><span>${n}</span><b>${d.getDate()}</b><i></i></button>`}).join("")}
 function counts(dw){const s=sess(dw),k=ymd(dateFor(dw));let a=0,b=0;s.blocks.forEach((bl,bi)=>bl.items.forEach(it=>{b++;if(st.done[k+":"+bi+":"+it[0]])a++}));return [a,b]}
 function renderHead(){const s=sess(sel),d=dateFor(sel),[a,b]=counts(sel);
-let strip="";if(S[sel]){let t=0;strip=`<div class="strip">${s.blocks.map((bl,bi)=>{const k=ymd(d),n=bl.items.length,dn=bl.items.filter(it=>st.done[k+":"+bi+":"+it[0]]).length,el=`<button class="seg ${bl.k}" style="flex:${bl.min}" data-jump="${bi}"><span>${bl.t}</span><em>${tm(t)}</em><i class="fill" style="width:${n?dn/n*100:0}%"></i></button>`;t+=bl.min;return el}).join("")}</div>`}
-$("head").innerHTML=`<h1>${s.t}</h1><div class="meta"><span>${DL[sel]}, ${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span><span class="pill">${s.court}</span>${S[sel]?`<span class="pill">${tot(s)} min · ${a}/${b} done</span>`:""}</div>${strip}`}
+let strip="";if(S[sel]){let t=0;strip=`<div class="strip">${s.blocks.map((bl,bi)=>{const k=ymd(d),n=bl.items.length,dn=bl.items.filter(it=>st.done[k+":"+bi+":"+it[0]]).length,el=`<button class="seg ${bl.k}${bl.min<4?" sm":""}" style="flex:${bl.min}" aria-label="${bl.t}, ${tm(t)}" data-jump="${bi}"><span>${bl.t}</span><em>${tm(t)}</em><i class="fill" style="width:${n?dn/n*100:0}%"></i></button>`;t+=bl.min;return el}).join("")}</div>`}
+$("head").innerHTML=`<h1>${s.t.split(" · ").map((x,i)=>i?`<span class="h1b">${x}</span>`:x).join("")}</h1><div class="meta"><span>${DL[sel]}, ${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span><span class="pill">${s.court}</span>${S[sel]?`<span class="pill">${tot(s)} min · ${a}/${b} done</span>`:""}</div>${strip}`}
 function row(it,key,bi){const d=D[it[0]],k=key+":"+bi+":"+it[0],on=!!st.done[k],o=open.has(bi+":"+it[0]);
-return `<li class="row${on?" done":""}"><div class="rt"><button class="chk" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${d.n} done"></button><button class="nm" data-o="${bi}:${it[0]}" aria-expanded="${o}"><b>${d.n}</b><small>${it[1]}${it[2]?` · <span class="rest">rest ${it[2]}</span>`:""}</small><span class="tag">${o?"Hide how":"How to"}</span></button>${it[3]?`<button class="gob" data-iv="${it[3].join(",")}" data-n="${esc(d.n)}" aria-label="Start timer: ${esc(d.n)}">▶ ${it[3][2]>1?`${it[3][0]}/${it[3][1]} ×${it[3][2]}`:it[2]?"Rest "+fmt(it[3][0]):fmt(it[3][0])}</button>`:""}</div><div class="how"${o?"":" hidden"}>${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(it[0])}</div></li>`}
+return `<li class="row${on?" done":""}"><div class="rt"><button class="chk" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${d.n} done"></button><button class="nm" data-o="${bi}:${it[0]}" aria-expanded="${o}"><b>${d.n}</b><small>${it[1]}${it[2]?` · <span class="rest">rest ${it[2]}</span>`:""}</small><span class="tag">${o?"Hide how":"How to"}</span></button>${it[3]?`<button class="gob" data-iv="${it[3].join(",")}" data-n="${esc(d.n)}" aria-label="Start timer: ${esc(d.n)}"><b>▶</b> ${it[3][2]>1?`${it[3][0]}/${it[3][1]} ×${it[3][2]}`:it[2]?"Rest "+fmt(it[3][0]):fmt(it[3][0])}</button>`:""}</div><div class="how"${o?"":" hidden"}>${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(it[0])}</div></li>`}
 function renderToday(){const s=sess(sel),key=ymd(dateFor(sel));
 $("main").innerHTML=`<div class="note">${s.note}</div>`+s.blocks.map((bl,bi)=>{const sh=st.shut[sel+":"+bi];return `<section class="blk${sh?" shut":""}" id="b${bi}"><button class="bh" data-shut="${sel}:${bi}" aria-expanded="${!sh}"><h2>${bl.t}${bl.min?` · ${bl.min} min`:""}</h2><span class="ct">${bl.items.filter(it=>st.done[key+":"+bi+":"+it[0]]).length}/${bl.items.length}</span><span class="car"></span></button><ul class="rows">${bl.items.map(it=>row(it,key,bi)).join("")}</ul></section>`}).join("");
 $("tbar").hidden=!S[sel];sessUpd()}
@@ -268,7 +303,9 @@ if(x.shut){st.shut[x.shut]=!st.shut[x.shut];save();render();return}
 if(x.jump!=null){const el=$("b"+x.jump);if(el){st.shut[sel+":"+x.jump]=false;save();render();$("b"+x.jump).scrollIntoView({behavior:"smooth"})}return}
 if(x.t){startIv(+x.t,0,1,"Rest",true);return}
 if(x.iv){const[o,f,r]=x.iv.split(",").map(Number);startIv(o,f,r,x.n||"Timer",false);return}
-if(b.id==="tstop"){stopT()}
+if(b.id==="tstop"||b.id==="ostop"){stopT()}
+if(b.id==="omin"){ovHide=true;$("ov").hidden=true}
+if(b.id==="cw"&&ph.length){ovHide=false;showOv()}
 if(b.id==="sgo"){startS()}
 if(b.id==="send"&&confirm("End this session?")){endS()}});
 document.addEventListener("input",e=>{if(e.target.id==="q"){st.q=e.target.value;save();const p=e.target.selectionStart;renderDrills();const q=$("q");q.focus();q.setSelectionRange(p,p)}});
@@ -281,12 +318,14 @@ function cue(k){try{navigator.vibrate&&navigator.vibrate(VIB[k])}catch(e){}if(!a
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 // Drill / rest timer: a list of phases, each ending at an absolute time, so it survives screen sleep.
 let ph=[],pi=0,pend=0,tick=null;
-function startIv(on,off,r,name,quiet){ph=[];for(let i=1;i<=r;i++){ph.push({l:r>1?`Go ${i}/${r}`:name,s:on,c:"go"});if(off&&i<r)ph.push({l:`Rest ${i}/${r}`,s:off,c:"rest"})}
+let ovHide=false,doneT=null;
+function showOv(){$("ov").hidden=ovHide||!ph.length}
+function startIv(on,off,r,name,quiet){clearTimeout(doneT);ovHide=false;$("ovn").textContent=r>1?name:"";ph=[];for(let i=1;i<=r;i++){ph.push({l:r>1?`Go ${i}/${r}`:name,s:on,c:"go"});if(off&&i<r)ph.push({l:`Rest ${i}/${r}`,s:off,c:"rest"})}
 pi=0;pend=Date.now()+ph[0].s*1000;if(!quiet)cue("go");clearInterval(tick);tick=setInterval(upd,250);upd()}
-function stopT(){clearInterval(tick);tick=null;ph=[];$("clock").textContent="0:00";$("clock").classList.remove("run");$("ivl").textContent="Timer";$("ivl").className="ivl"}
+function stopT(){clearInterval(tick);tick=null;ph=[];$("ov").hidden=true;$("clock").textContent="0:00";$("clock").classList.remove("run");$("ivl").textContent="Timer";$("ivl").className="ivl"}
 function upd(){if(!ph.length)return;let left=(pend-Date.now())/1000,adv=false;while(left<=0&&pi<ph.length-1){pi++;pend+=ph[pi].s*1000;left=(pend-Date.now())/1000;adv=true}
-if(left<=0){stopT();$("ivl").textContent="Done";cue("done");return}
-if(adv)cue(ph[pi].c);const p=ph[pi];$("clock").textContent=fmt(Math.ceil(left));$("clock").classList.add("run");$("ivl").textContent=p.l;$("ivl").className="ivl "+p.c}
+if(left<=0){const n=ph.length;stopT();$("ivl").textContent="Done";cue("done");if(!ovHide&&n){$("ov").hidden=false;$("ovl").textContent="Done";$("ovl").className="ovl";$("big").textContent="0:00";$("arc").style.strokeDashoffset=100;doneT=setTimeout(()=>{$("ov").hidden=true},1400)}return}
+if(adv)cue(ph[pi].c);const p=ph[pi];$("clock").textContent=fmt(Math.ceil(left));$("clock").classList.add("run");$("ivl").textContent=p.l;$("ivl").className="ivl "+p.c;$("big").textContent=fmt(Math.ceil(left));$("ovl").textContent=p.l;$("ovl").className="ovl "+p.c;const a=$("arc");a.classList.toggle("rest",p.c==="rest");a.style.strokeDashoffset=100*(1-left/p.s);showOv()}
 // Session clock: counts up from Start and buzzes at every block boundary.
 let stick=null,wl=null;
 const bounds=dw=>{let t=0;return sess(dw).blocks.map(b=>({t:b.t,a:t*60,z:(t+=b.min)*60}))};
@@ -294,11 +333,11 @@ async function lock(){try{if(navigator.wakeLock&&st.sess&&!wl){wl=await navigato
 function startS(){st.sess={k:ymd(dateFor(sel)),dw:sel,t0:Date.now(),b:0};save();cue("go");lock();runS()}
 function endS(){delete st.sess;save();clearInterval(stick);stick=null;try{wl&&wl.release()}catch(e){}sessUpd()}
 function runS(){clearInterval(stick);stick=setInterval(sessUpd,500);sessUpd()}
-function sessUpd(){const on=!!st.sess;$("sgo").hidden=on;$("send").hidden=!on;$("sseg").classList.remove("alert");
-if(!on){$("sclock").textContent="";$("sseg").textContent=S[sel]?`${tot(sess(sel))} min plan · buzzes at each block`:"";return}
+function sessUpd(){const on=!!st.sess;$("sgo").hidden=on;$("send").hidden=!on;$("sring").style.display=on?"":"none";$("sseg").classList.remove("alert");
+if(!on){document.querySelectorAll(".seg.now").forEach(e=>e.classList.remove("now"));$("sclock").textContent="";$("sseg").textContent=S[sel]?`${tot(sess(sel))} min plan · buzzes at each block`:"";return}
 const el=(Date.now()-st.sess.t0)/1000,bs=bounds(st.sess.dw),end=bs[bs.length-1].z;let i=bs.findIndex(b=>el<b.z);if(i<0)i=bs.length;
 if(i!==st.sess.b){st.sess.b=i;save();cue(i>=bs.length?"done":"seg")}
-$("sclock").textContent=fmt(el);
+$("sclock").textContent=fmt(el);document.querySelectorAll(".seg").forEach((e,j)=>e.classList.toggle("now",st.sess.dw===sel&&j===i));$("sarc").style.strokeDashoffset=i<bs.length?100*(el-bs[i].a)/(bs[i].z-bs[i].a):100;
 if(i>=bs.length){$("sseg").textContent=`Plan's ${fmt(end)} is up · over by ${fmt(el-end)}`;$("sseg").classList.add("alert")}
 else{const b=bs[i];$("sseg").textContent=`${b.t} · ${fmt(b.z-el)} left`+(bs[i+1]?` · next ${bs[i+1].t}`:"")}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lock();upd();sessUpd()}});
