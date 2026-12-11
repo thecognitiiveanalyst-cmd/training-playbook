@@ -1,6 +1,6 @@
 {
-  "name": "Training Playbook",
-  "short_name": "Training",
+  "name": "Off-Arm",
+  "short_name": "Off-Arm",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
