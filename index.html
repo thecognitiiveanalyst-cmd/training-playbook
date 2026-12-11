@@ -342,7 +342,7 @@ const lastFor=(id,k)=>{for(const day of Object.keys(st.log).sort().reverse()){if
 function advice(id,sp,k){const L=lastFor(id,k);if(!L)return {txt:"First time: pick a weight you can do with 2–3 reps left",w:""};
 const w=[...L.e].reverse().find(x=>x[0])?.[0]||"",reps=L.e.map(x=>x[1]).join("/"),up=L.e.length>=sp.n&&L.e.every(x=>+x[1]>=sp.hi);
 return {txt:`Last ${w?w+" lb · ":""}${reps}${up?" · <b class=\"up\">↑ go up</b>":" · stay"}`,w,up}}
-const dayDone=k=>Object.keys(st.done).some(x=>x.startsWith(k+":"))||Object.values(st.log[k]||{}).some(e=>e.some(x=>x&&x[1]));
+const dayDone=k=>Object.keys(st.done).some(x=>x.startsWith(k+":")&&!x.startsWith(k+":w:"))||Object.values(st.log[k]||{}).some(e=>e.some(x=>x&&x[1]));
 const tm=m=>{const t=810+m,h=Math.floor(t/60),mm=t%60;return (h>12?h-12:h)+":"+String(mm).padStart(2,"0")}; // sessions start 1:30 PM
 const tot=s=>s.blocks.reduce((a,b)=>a+b.min,0);
 const $=id=>document.getElementById(id);
