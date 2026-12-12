@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Off-Arm</title>
+<meta name="claude:search" content="Off-Arm is a phone workout app for basketball skill work and lifting. Pick a day, follow each block's drills with step-by-step how-tos and timestamped tutorial videos, tick exercises done, log sets and run interval timers. A built-in Claude panel takes change requests and updates the app itself.">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -32,6 +33,28 @@ h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;tex
 .nav{display:flex;gap:2px;padding-block:14px 8px;border-bottom:1px solid var(--line)}
 .nav a{flex:1;text-align:center;color:var(--sub);text-decoration:none;font-weight:600;font-size:15px;padding:10px 4px;border-bottom:2px solid transparent;margin-bottom:-9px;transition:color .2s}
 .nav a.on{color:var(--ink);border-color:var(--ball)}
+.tb.aio{display:grid;justify-items:center;align-content:center;gap:1px;width:64px;height:64px;padding:0;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border-radius:17px;background:#000;box-shadow:inset 0 0 0 1px rgba(190,185,255,.28),inset 0 0 8px rgba(170,165,255,.22),0 6px 20px rgba(0,0,0,.55)}
+.tb.aio span{font:400 12px/1 Georgia,"Times New Roman",serif;letter-spacing:-.01em;color:#fff;text-transform:none}
+.aio[hidden],.ai[hidden]{display:none}
+body:has(#tbar:not([hidden])) .aio{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.ai{position:fixed;inset:0;z-index:25;background:rgba(6,6,7,.96);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));display:grid}
+.aiin{width:min(100%,640px);margin:0 auto;display:grid;grid-template-rows:auto 1fr auto auto auto;gap:10px;min-height:0}
+.aih{display:flex;align-items:center}.aih b{font:700 26px "Barlow Condensed";text-transform:uppercase}
+.ailog{overflow-y:auto;display:grid;align-content:start;gap:10px;min-height:0}
+.ailog p{margin:0;padding:10px 14px;border-radius:14px;background:var(--card2);white-space:pre-wrap;line-height:1.4}
+.ailog .me{justify-self:end;background:var(--card);border:1px solid var(--line);max-width:85%}
+.ailog .hint{background:none;color:var(--sub);padding:0 2px;font-size:14px}
+.aibar{display:flex;gap:8px;align-items:center}.aibar[hidden]{display:none}
+.ai textarea{margin:0;resize:none}
+.ebar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.ebar.on{display:grid;gap:8px;background:var(--card);border-radius:16px;padding:12px}.ebar .search{margin:0}.ebar span{color:var(--sub)}
+.ebtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ebtn .tb.x{margin-left:auto}
+.rm{flex:none;align-self:center;margin-right:8px;width:44px;height:44px;border-radius:50%;background:transparent;border:1px solid var(--line);color:var(--sub);font-size:22px;line-height:1}
+.tb.add{margin:0 0 12px;width:100%;background:transparent;border:1px dashed var(--line);color:var(--sub)}
+.pkin{grid-template-rows:auto auto auto 1fr auto}.pkin .search{margin:0}
+.pkl{overflow-y:auto;display:grid;align-content:start;gap:6px;min-height:0}
+.pki{display:grid;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card2);min-height:44px}.pki small{color:var(--sub)}
+#pk-new{display:grid;gap:8px}#pk-new summary{cursor:pointer;font-weight:600;padding:8px 0}#pk-new[open]{display:grid}#pk-new .search{margin:0 0 8px}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-block:16px 8px}
 .day{display:grid;place-items:center;gap:2px;min-height:58px;border-radius:14px;color:var(--sub);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;transition:background .25s var(--ease),color .25s}
 .day b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink);letter-spacing:0}
@@ -275,8 +298,29 @@ ul.rows{background:var(--raise);border:1px solid rgba(255,255,255,.06);border-ra
     <div class="ovb"><button class="tb stop" id="ostop">Stop timer</button><button class="tb hide" id="omin">Back to list</button></div>
   </div>
 </div>
-<script>
+<div class="ai" id="pick" hidden role="dialog" aria-label="Add exercise">
+  <div class="aiin pkin">
+    <div class="aih"><b>Add exercise</b><button class="tb x" id="pk-close">Close</button></div>
+    <input class="search" id="pk-dose" placeholder="Amount, e.g. 3 × 10 or 5 min" aria-label="Amount">
+    <input class="search" id="pk-q" type="search" placeholder="Search exercises" aria-label="Search exercises">
+    <div class="pkl" id="pk-list"></div>
+    <details id="pk-new"><summary>Make a new exercise</summary><input class="search" id="pk-name" placeholder="Name" aria-label="New exercise name"><textarea class="search" id="pk-steps" rows="3" placeholder="Steps, one per line (optional)" aria-label="Steps"></textarea><button class="tb sbtn" id="pk-make">Add it</button></details>
+  </div>
+</div>
+<button class="tb aio" id="ai-open" hidden aria-label="Ask Claude" title="Ask Claude"><svg viewBox="-12 -12 24 24" width="36" height="36" aria-hidden="true"><g stroke="#e0694a" stroke-width="3.1" stroke-linecap="round"><path d="M0-1V-10.8" transform="rotate(-25)"/><path d="M0-1V-10" transform="rotate(8)"/><path d="M0-1V-10.2" transform="rotate(36)"/><path d="M0-1V-10.4" transform="rotate(76)"/><path d="M0-1V-10" transform="rotate(97)"/><path d="M0-1V-9.6" transform="rotate(130)"/><path d="M0-1V-9.2" transform="rotate(158)"/><path d="M0-1V-10.4" transform="rotate(184)"/><path d="M0-1V-9.6" transform="rotate(214)"/><path d="M0-1V-9.4" transform="rotate(241)"/><path d="M0-1V-10.6" transform="rotate(271)"/><path d="M0-1V-9.6" transform="rotate(302)"/></g></svg><span>Claude</span></button>
+<div class="ai" id="ai" hidden role="dialog" aria-label="Ask Claude">
+  <div class="aiin">
+    <div class="aih"><b>Ask Claude</b><button class="tb x" id="ai-close">Close</button></div>
+    <div class="ailog" id="ai-log"><p class="hint">Ask for any change to Off-Arm, like "make the timer buttons bigger" or "add a 2:00 rest button". You'll see what Claude changed before it goes live.</p></div>
+    <div class="aibar" id="ai-bar" hidden><button class="tb sbtn" id="ai-apply">Apply</button><button class="tb" id="ai-drop">Discard</button></div>
+    <textarea class="search" id="ai-q" rows="3" placeholder="What should change?" aria-label="Change request"></textarea>
+    <div class="aibar"><button class="tb sbtn" id="ai-send">Send</button><button class="tb x" id="ai-undo" hidden>Undo last change</button></div>
+  </div>
+</div>
+<script data-app>
 {
+const SRC0="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+let cdoc=null,dbT=null;
 const D={
 w_raise:{n:"Raise: jog or jump rope",c:"Warmup",s:["2 min easy jog or jump rope.","High knees 30 s: jog in place, knees to hip height.","Butt kicks 30 s: jog in place, heels flick up toward your butt."]},
 w_ankle:{n:"Knee-to-wall ankle rocks",c:"Warmup",s:["Foot a few inches from a wall, heel flat.","Drive the knee forward to touch the wall without the heel lifting.","Inch the foot back until the heel just stays down. 10 per side."]},
@@ -370,13 +414,18 @@ const MOVE={t:"Move",min:2,k:"p",items:[["trans","2 min"]]};
 const WRAP={t:"Wrap",min:3,k:"p",items:[["wipe","3 min"]]};
 const LOWER={t:"Lift",min:25,k:"l",items:[L("split","1A · 3 × 8 per side",45),L("hamseat","1B · 3 × 10–12",60),L("calfbent","2A · 2 × 15",30),L("tibwall","2B · 2 × 20",30)]};
 const UPPER={t:"Lift",min:25,k:"l",items:[L("csrow","1A · 3 × 10–12",45),L("incline","1B · 3 × 8–10",60),L("pulldown","2A · 3 × 10–12",45),L("facepull","2B · 3 × 12–15",45)]};
-const S={
+const S0={
 1:{t:"Pressure + stops · lower body",court:"",note:"Legs tired from Sunday? Keep split squats at 2–3 reps in reserve, or swap Monday and Wednesday. Walk off the court at the 15:00 buzzer.",blocks:[PREP,{t:"Skill",min:11,k:"b",items:[["pound","3 min · 30s on / 15s off × 4",0,[30,15,4]],["retreat","4 min · 40s on / 20s off × 4",0,[40,20,4]],["elbow12","4 min · 16–20 reps",0,[240,0,1]]]},MOVE,LOWER,WRAP]},
 3:{t:"Pace + separation · upper body",court:"",note:"Walk off the court at the 15:00 buzzer. No spillover.",blocks:[PREP,{t:"Skill",min:11,k:"b",items:[["tsplit","3 min · 30s on / 15s off × 4, switch hands",0,[30,15,4]],["inout","4 min · 40s on / 20s off × 4",0,[40,20,4]],["stepback","4 min · 16–20 reps",0,[240,0,1]]]},MOVE,UPPER,WRAP]},
 5:{t:"Fatigue + balance · lower body",court:"Gym B only",note:"Gym B only, so expect company. Crowded: zig-zag baseline to the 3-point line instead.",blocks:[PREP,{t:"Skill",min:11,k:"b",items:[["fczig","3 min · 30s on / 15s off × 4",0,[30,15,4]],["prohop","4 min · 40s on / 20s off × 4",0,[40,20,4]],["midclus","4 min · 4 clusters of 4",0,[240,0,1]]]},MOVE,LOWER,WRAP]},
 6:{t:"Upper body + posture",court:"Weight room only",note:"No open court on Saturdays (youth league). Every 5th week: drop one set from Superset 1.",blocks:[{t:"Prep",min:4,k:"w",items:[["uprep","4 min"]]},{t:"Superset 1",min:14,k:"l",items:[L("csrow","3 × 10–12",45),L("incline","3 × 8–10",60)]},{t:"Superset 2",min:11,k:"l",items:[L("pulldown","3 × 10–12",45),L("facepull","3 × 12–15",45)]},{t:"Superset 3",min:12,k:"l",items:[L("pallof","3 × 10 per side",45),["hang","2 × 30–45 s",0,[45,0,1]]]},{t:"Buffer",min:4,k:"p",items:[["wipe","4 min"]]}]},
 0:{t:"Ball only · 90 min",court:"Gym B only",note:"No lifting today. Step off early if your lower back tightens or your shot falls apart.",blocks:[{t:"Prep + handle",min:15,k:"w",items:[["w_ankle","10 per side"],["w_wgs","5 per side"],["dribjog","90 s",0,[90,0,1]],["pound","about 5 min"],["retreat","about 5 min"]]},{t:"Pull-ups",min:15,k:"b",items:[["sunpull","15 min"]]},{t:"Live 1v1",min:55,k:"l",items:[["live","55 min"],["cues","use the cues"]]},{t:"Cooldown",min:5,k:"p",items:[["sundown","5 min",0,[300,0,1]]]}]}
 };
+// S = this week's plan: the defaults above, with the person's own edits (st.plan, st.drills) laid over them.
+const S={};
+const clean=v=>String(v||"").replace(/[<>]/g,"").trim();
+function applyPlan(){st.plan=st.plan||{};st.drills=st.drills||{};Object.assign(D,st.drills);for(let i=0;i<7;i++){const v=i in st.plan?st.plan[i]:S0[i];if(v)S[i]=v;else delete S[i]}}
+function myDay(dw){if(!(dw in st.plan))st.plan[dw]=S0[dw]?JSON.parse(JSON.stringify(S0[dw])):null;return st.plan[dw]}
 const REST={t:"Rest day",court:"No gym",note:"Recovery is where the lifting turns into muscle. Eat inside 10 AM–6 PM: about 2,800 calories and 165–180 g protein.",blocks:[{t:"Today",min:0,k:"r",items:[["walk","optional"],["film","15 min"],["homemob","10 min"]]}]};
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 // Morning wake-up sits outside s.blocks so the session clock and saved checkmarks keep their block numbers.
@@ -397,7 +446,15 @@ function notesHTML(key){const n=st.notes[key]||{},chip=(f,v,l)=>`<button data-nv
 return `<section class="blk" id="bn"><div class="nts"><h2>How it went</h2><label class="nq"><span>Arm pain <b id="pv">${n.p!=null?n.p+"/10":"–"}</b></span><input type="range" class="pain${n.p!=null?"":" unset"}" min="0" max="10" step="1" value="${n.p??0}" data-nt="${key}|p" aria-label="Arm pain, 0 to 10"></label><div class="nq"><span>Energy</span><div class="chips">${[1,2,3,4,5].map(v=>chip("e",v,v)).join("")}</div></div><div class="nq"><span>Session feel</span><div class="chips">${FEEL.map(([v,l])=>chip("f",v,l)).join("")}</div></div><label class="nq"><span>Notes</span><textarea data-nt="${key}|t" placeholder="What worked, what hurt, what to change next time">${esc(n.t||"")}</textarea></label></div></section>`}
 const st={};try{Object.assign(st,JSON.parse(localStorage.getItem("pb1")||"{}"))}catch(e){}
 const save=()=>{st.ts=Date.now();try{localStorage.setItem("pb1",JSON.stringify(st))}catch(e){}schedPush()};
-st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};
+st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};applyPlan();
+let edit=false,pickBi=0;
+function editBar(){const g=!!S[sel],own=sel in st.plan;
+if(!edit)return `<div class="ebar"><button class="tb" data-ed="on">Edit plan</button></div>`;
+return `<div class="ebar on">${g?`<input class="search" data-ptitle value="${escA(S[sel].t)}" aria-label="Plan name">`:`<span>No plan on ${DL[sel]}.</span>`}<div class="ebtn"><button class="tb sbtn" data-ed="off">Done</button>${g?`<button class="tb" data-ed="del">Delete this plan</button>`:`<button class="tb sbtn" data-ed="new">Add a plan</button>`}${own&&S0[sel]?`<button class="tb x" data-ed="reset">Back to original</button>`:""}</div></div>`}
+function pickOpen(bi){pickBi=bi;$("pk-q").value="";$("pk-dose").value="";$("pk-new").open=false;pickList();$("pick").hidden=false}
+function pickList(){const q=$("pk-q").value.toLowerCase(),ids=Object.keys(D).filter(id=>!q||(D[id].n+" "+D[id].c).toLowerCase().includes(q));
+$("pk-list").innerHTML=ids.map(id=>`<button class="pki" data-pk="${id}"><b>${esc(D[id].n)}</b><small>${esc(D[id].c)}</small></button>`).join("")||`<p class="small">No match. Make a new one below.</p>`}
+function pickAdd(id){const dose=clean($("pk-dose").value)||"as planned",p=myDay(sel);p.blocks[pickBi].items.push([id,dose]);save();$("pick").hidden=true;render();toast("Added "+D[id].n)}
 const now=new Date(),todayDow=now.getDay();
 let sel=todayDow,open=new Set();
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -424,16 +481,16 @@ function renderHead(){const s=sess(sel),d=dateFor(sel),[a,b]=counts(sel);
 let strip="";if(S[sel]){let t=0;strip=`<div class="strip">${s.blocks.map((bl,bi)=>{const k=ymd(d),n=bl.items.length,dn=bl.items.filter(it=>st.done[k+":"+bi+":"+it[0]]).length,el=`<button class="seg ${bl.k}${bl.min<4?" sm":""}" style="flex:${bl.min}" aria-label="${bl.t}, ${tm(t)}" data-jump="${bi}"><span>${bl.t}</span><em>${tm(t)}</em><i class="fill" style="width:${n?dn/n*100:0}%"></i></button>`;t+=bl.min;return el}).join("")}</div>`}
 $("head").innerHTML=`<h1>${s.t.split(" · ").map((x,i)=>i?`<span class="h1b">${x}</span>`:x).join("")}</h1><div class="meta"><span>${DL[sel]}, ${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}</span>${s.court?`<span class="pill">${s.court}</span>`:""}${S[sel]?`<span class="pill">${tot(s)} min · ${a}/${b} done</span>`:""}</div>${strip}`}
 function row(it,key,bi,bl){const d=D[it[0]],k=key+":"+bi+":"+it[0],on=!!st.done[k],o=open.has(bi+":"+it[0]),dose=bl?doseFor(it,bl,new Date(key+"T12:00")):it[1],sp=spec(it[0],dose),adv=sp&&advice(it[0],sp,key),cur=(st.log[key]||{})[it[0]]||[];
-return `<li class="row${on?" done":""}${curK===bi+":"+it[0]?" cur":""}"><div class="rt"><button class="chk" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${d.n} done"></button><button class="nm" data-o="${bi}:${it[0]}" aria-expanded="${o}"><b>${d.n}</b><small>${dose}${it[2]?` · <span class="rest">rest ${it[2]}</span>`:""}</small>${adv?`<small class="lg">${adv.txt}</small>`:""}<span class="tag">${o?"Hide steps ▴":"How to ▾"}</span></button>${it[3]?`<button class="gob" data-iv="${it[3].join(",")}" data-n="${esc(d.n)}"${sp?` data-sid="${key}|${it[0]}"`:""} aria-label="Start timer: ${esc(d.n)}"><b>▶</b> ${it[3][2]>1?`${it[3][0]}/${it[3][1]} ×${it[3][2]}`:it[2]?"Rest "+fmt(it[3][0]):fmt(it[3][0])}</button>`:""}</div>${sp?`<div class="rlog"><div class="log"><div class="lh">Log · lb × reps <span>target ${sp.lo===sp.hi?sp.hi:sp.lo+"–"+sp.hi} reps</span></div>${Array.from({length:sp.n},(_,i)=>{const c=cur[i]||[];return `<div class="ls" data-set="${key}|${it[0]}|${i}"><span class="sn">${i+1}</span><input inputmode="decimal" aria-label="Set ${i+1} weight" data-lg="${key}|${it[0]}|${i}|0" value="${c[0]||""}" placeholder="${adv.w?(adv.up?adv.w+"+":adv.w):"lb"}"><span class="x">×</span><input inputmode="numeric" aria-label="Set ${i+1} reps" data-lg="${key}|${it[0]}|${i}|1" value="${c[1]||""}" placeholder="${sp.hi}"></div>`}).join("")}</div>${(()=>{const pl=prevLift(key,it[0]);return pl?`<div class="lastl">Last note · ${fdate(pl)}: ${esc(st.notes[pl].x[it[0]])}</div>`:""})()}<input class="lnote" data-nt="${key}|x|${it[0]}" value="${escA(((st.notes[key]||{}).x||{})[it[0]]||"")}" placeholder="Note on this lift" aria-label="Note on ${escA(d.n)}"></div>`:""}<div class="how"${o?"":" hidden"}>${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(it[0])}</div></li>`}
+return `<li class="row${on?" done":""}${curK===bi+":"+it[0]?" cur":""}"><div class="rt"><button class="chk" data-k="${k}" aria-pressed="${on}" aria-label="Mark ${d.n} done"></button><button class="nm" data-o="${bi}:${it[0]}" aria-expanded="${o}"><b>${d.n}</b><small>${dose}${it[2]?` · <span class="rest">rest ${it[2]}</span>`:""}</small>${adv?`<small class="lg">${adv.txt}</small>`:""}<span class="tag">${o?"Hide steps ▴":"How to ▾"}</span></button>${edit&&bi!=="w"&&S[sel]?`<button class="rm" data-rm="${bi}|${it[0]}" aria-label="Remove ${escA(d.n)}">×</button>`:""}${it[3]?`<button class="gob" data-iv="${it[3].join(",")}" data-n="${esc(d.n)}"${sp?` data-sid="${key}|${it[0]}"`:""} aria-label="Start timer: ${esc(d.n)}"><b>▶</b> ${it[3][2]>1?`${it[3][0]}/${it[3][1]} ×${it[3][2]}`:it[2]?"Rest "+fmt(it[3][0]):fmt(it[3][0])}</button>`:""}</div>${sp?`<div class="rlog"><div class="log"><div class="lh">Log · lb × reps <span>target ${sp.lo===sp.hi?sp.hi:sp.lo+"–"+sp.hi} reps</span></div>${Array.from({length:sp.n},(_,i)=>{const c=cur[i]||[];return `<div class="ls" data-set="${key}|${it[0]}|${i}"><span class="sn">${i+1}</span><input inputmode="decimal" aria-label="Set ${i+1} weight" data-lg="${key}|${it[0]}|${i}|0" value="${c[0]||""}" placeholder="${adv.w?(adv.up?adv.w+"+":adv.w):"lb"}"><span class="x">×</span><input inputmode="numeric" aria-label="Set ${i+1} reps" data-lg="${key}|${it[0]}|${i}|1" value="${c[1]||""}" placeholder="${sp.hi}"></div>`}).join("")}</div>${(()=>{const pl=prevLift(key,it[0]);return pl?`<div class="lastl">Last note · ${fdate(pl)}: ${esc(st.notes[pl].x[it[0]])}</div>`:""})()}<input class="lnote" data-nt="${key}|x|${it[0]}" value="${escA(((st.notes[key]||{}).x||{})[it[0]]||"")}" placeholder="Note on this lift" aria-label="Note on ${escA(d.n)}"></div>`:""}<div class="how"${o?"":" hidden"}>${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(it[0])}</div></li>`}
 function renderToday(){const s=sess(sel),key=ymd(dateFor(sel));
 const dd=dateFor(sel),wn=wkNo(dd);
-$("main").innerHTML=(S[sel]&&wn>0?`<div class="note wkn">Week ${wn}${isDeload(dd)?" · <b>deload week</b>: one fewer set on Superset 1":` · deload in ${5-wn%5} week${5-wn%5>1?"s":""}`}</div>`:"")+lastHTML(key)+`<div class="note">${s.note}</div>`+(morning()?wakeHTML(key):"")+s.blocks.map((bl,bi)=>{const sh=st.shut[sel+":"+bi];return `<section class="blk${sh?" shut":""}" id="b${bi}"><button class="bh" data-shut="${sel}:${bi}" aria-expanded="${!sh}"><h2>${bl.t}${bl.min?` · ${bl.min} min`:""}</h2><span class="ct">${bl.items.filter(it=>st.done[key+":"+bi+":"+it[0]]).length}/${bl.items.length}</span><span class="car"></span></button><ul class="rows">${bl.items.map(it=>row(it,key,bi,bl)).join("")}</ul></section>`}).join("")+notesHTML(key)+(morning()?"":wakeHTML(key));
+$("main").innerHTML=editBar()+(S[sel]&&wn>0?`<div class="note wkn">Week ${wn}${isDeload(dd)?" · <b>deload week</b>: one fewer set on Superset 1":` · deload in ${5-wn%5} week${5-wn%5>1?"s":""}`}</div>`:"")+lastHTML(key)+(s.note?`<div class="note">${s.note}</div>`:"")+(morning()?wakeHTML(key):"")+s.blocks.map((bl,bi)=>{const sh=st.shut[sel+":"+bi];return `<section class="blk${sh?" shut":""}" id="b${bi}"><button class="bh" data-shut="${sel}:${bi}" aria-expanded="${!sh}"><h2>${bl.t}${bl.min?` · ${bl.min} min`:""}</h2><span class="ct">${bl.items.filter(it=>st.done[key+":"+bi+":"+it[0]]).length}/${bl.items.length}</span><span class="car"></span></button><ul class="rows">${bl.items.map(it=>row(it,key,bi,bl)).join("")}</ul>${edit&&S[sel]?`<button class="tb add" data-add="${bi}">+ Add exercise</button>`:""}</section>`}).join("")+(edit?"":notesHTML(key))+(morning()?"":wakeHTML(key));
 $("tbar").hidden=!S[sel];sessUpd()}
 function renderDrills(){const q=(st.q||"").toLowerCase(),cats=[...new Set(Object.values(D).map(d=>d.c))];
 $("main").innerHTML=`<input class="search" id="q" type="search" placeholder="Search drills, e.g. rip, spin, pull-up" value="${(st.q||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" aria-label="Search drills">`+cats.map(c=>{const ids=Object.keys(D).filter(id=>D[id].c===c&&(!q||(D[id].n+" "+(D[id].p||"")+" "+D[id].s.join(" ")).toLowerCase().includes(q)));return ids.length?`<div class="cat">${c}</div><ul class="rows">${ids.map(id=>{const o=open.has("lib:"+id);return `<li class="row"><div class="rt"><button class="nm" style="padding-left:14px" data-o="lib:${id}" aria-expanded="${o}"><b>${D[id].n}</b><span class="tag">${o?"Hide how":"How to"}</span></button></div><div class="how" style="padding-left:14px"${o?"":" hidden"}>${D[id].p?`<p>${D[id].p}</p>`:""}<ol>${D[id].s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(id)}</div></li>`}).join("")}</ul>`:""}).join("")||`<p>No drill matches that.</p>`;
 $("tbar").hidden=true}
 function renderInfo(){$("main").innerHTML=`<div class="info">
-<h2>The week</h2><table class="wk"><tbody>${[1,3,5,6,0].map(i=>`<tr><td>${DN[i]}</td><td>${S[i].t}<br><span class="small">${S[i].court?S[i].court+" · ":""}${tot(S[i])} min</span></td></tr>`).join("")}<tr><td>Rest</td><td>Tue and Thu: optional morning walk, film or home mobility</td></tr></tbody></table>
+<h2>The week</h2><table class="wk"><tbody>${[1,2,3,4,5,6,0].filter(i=>S[i]).map(i=>`<tr><td>${DN[i]}</td><td>${S[i].t}<br><span class="small">${S[i].court?S[i].court+" · ":""}${tot(S[i])} min</span></td></tr>`).join("")}<tr><td>Rest</td><td>Tue and Thu: optional morning walk, film or home mobility</td></tr></tbody></table>
 <h2>Timing</h2><ul><li>Train between 1:30 and 4:30 PM. That avoids the after-4:30 crowd and the Saturday youth-league court blackouts.</li><li>Weekdays: walk off the court at the 15:00 buzzer. Basketball never grows past it.</li><li>Tap <b>Start session</b> when you walk in. It buzzes at every block change.</li></ul>
 <h2>Court availability</h2><ul><li><b>Saturday:</b> no open court. The county's SWISH youth league plays YMCA games most Saturdays through March, so Saturday is weight room only.</li><li><b>Mon and Wed:</b> both gyms are basketball all day.</li><li><b>Fri and Sun:</b> Gym B only (Gym A is volleyball).</li><li><b>Jan–Mar:</b> Jr. NBA ran Mon–Thu 4:30–8:30 PM last season.</li></ul>
 <h2>How to progress</h2><ul><li>Stop every set with 2–3 reps left and clean posture.</li><li>Top of the rep range on every set with clean form → make the smallest dumbbell or cable-pin jump.</li><li>Every 5th week: drop one working set from Superset 1 on every lifting day.</li><li>Basketball: progress sharpness, stopping control and speed, never minutes.</li></ul>
@@ -450,13 +507,22 @@ $("main").innerHTML=`<div class="info"><div class="sync" id="sync"></div><div cl
 <h2>Last 8 weeks</h2><div class="hgrid"><div class="hw hh"><span class="hl"></span>${"MTWTFSS".split("").map(x=>`<b>${x}</b>`).join("")}</div>${grid}</div><p class="small">Filled = trained. Outlined = a planned gym day.</p>
 <h2>Latest lifts</h2><table class="wk lw"><tbody>${rows}</tbody></table></div>`;$("tbar").hidden=true;renderSync()}
 let view="today",lastV="";
-function render(){view=["drills","info","hist"].includes(location.hash.slice(1))?location.hash.slice(1):"today";["today","drills","info","hist"].forEach(v=>$("n-"+v).classList.toggle("on",v===view));renderDays();renderHead();
+function render(){applyPlan();view=["drills","info","hist"].includes(location.hash.slice(1))?location.hash.slice(1):"today";["today","drills","info","hist"].forEach(v=>$("n-"+v).classList.toggle("on",v===view));renderDays();renderHead();
 document.querySelector(".days").style.display=view==="today"?"":"none";$("head").style.display=view==="today"?"":"none";
 if(view==="today")renderToday();else if(view==="drills")renderDrills();else if(view==="hist")renderHist();else renderInfo();
 const kv=view+sel;["main","head"].forEach(id=>$(id).classList.remove("enter"));if(kv!==lastV){lastV=kv;["main","head"].forEach(id=>{const m=$(id);void m.offsetWidth;[...m.children].forEach((c,i)=>c.style.setProperty("--i",i));m.classList.add("enter")})}}
 document.addEventListener("click",e=>{unlock();const b=e.target.closest("button");if(!b)return;const x=b.dataset;
 if(x.d!=null){sel=+x.d;open.clear();curK="";render();scrollTo(0,0);return}
 if(x.mv){move(+x.mv);return}
+if(x.ed){const v=x.ed;if(v==="on"||v==="off"){edit=v==="on";render();return}
+if(v==="new"){st.plan[sel]={t:"New workout",court:"",note:"",blocks:[{t:"Workout",min:45,k:"b",items:[]}]};save();render();pickOpen(0);return}
+if(v==="reset"){delete st.plan[sel];save();render();toast("Back to the original plan");return}
+if(v==="del"){if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Tap again to delete";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent="Delete this plan"}},3000);return}st.plan[sel]=null;save();render();toast(DL[sel]+" is now a rest day");return}}
+if(x.rm){const[bi,id]=x.rm.split("|"),p=myDay(sel),its=p.blocks[+bi].items,i=its.findIndex(it=>it[0]===id);if(i>=0)its.splice(i,1);save();render();toast("Removed "+D[id].n);return}
+if(x.add!=null){pickOpen(+x.add);return}
+if(x.pk){pickAdd(x.pk);return}
+if(b.id==="pk-close"){$("pick").hidden=true;return}
+if(b.id==="pk-make"){const n=clean($("pk-name").value);if(!n){$("pk-name").focus();return}const id="c_"+Date.now().toString(36),steps=$("pk-steps").value.split("\n").map(clean).filter(Boolean);st.drills[id]={n,c:"My exercises",s:steps.length?steps:["Your own exercise."]};$("pk-name").value="";$("pk-steps").value="";applyPlan();pickAdd(id);return}
 if(x.k){const a0=counts(sel);st.done[x.k]=!st.done[x.k];if(!st.done[x.k])delete st.done[x.k];save();render();const ck=document.querySelector(`.chk[data-k="${x.k}"]`);if(st.done[x.k]&&ck){ck.classList.add("pop");const sec=ck.closest(".blk");if(sec.querySelectorAll(".row.done").length===sec.querySelectorAll(".row").length)sec.querySelector(".ct").classList.add("pulse");const a1=counts(sel);if(S[sel]&&a1[0]===a1[1]&&a0[0]<a0[1]){const r=ck.getBoundingClientRect();burst(r.left+24,r.top+r.height/2)}else{const p=x.k.split(":");if(/^\d+$/.test(p[1])){curK=p[1]+":"+p[2];setTimeout(()=>move(1,true),450)}}}return}
 if(x.nv){const[k,f,v]=x.nv.split("|"),n=st.notes[k]=st.notes[k]||{},val=f==="e"?+v:v;if(n[f]===val)delete n[f];else n[f]=val;save();render();return}
 if(x.o){open.has(x.o)?open.delete(x.o):open.add(x.o);render();if(open.has(x.o)){const h=document.querySelector(`[data-o="${x.o}"]`)?.closest("li")?.querySelector(".how");h&&h.classList.add("open-in")}return}
@@ -470,8 +536,11 @@ if(b.id==="omin"){ovHide=true;$("ov").hidden=true}
 if(b.id==="cw"&&ph.length){ovHide=false;showOv()}
 if(b.id==="sgo"){startS()}
 if(b.id==="sout"){au=null;saveAu();syncMsg="";renderSync()}
-if(b.id==="send"&&confirm("End this session?")){endS()}});
-document.addEventListener("input",e=>{const nt=e.target.dataset&&e.target.dataset.nt;if(nt){const[k,f,id]=nt.split("|"),n=st.notes[k]=st.notes[k]||{},v=e.target.value;if(f==="p"){n.p=+v;$("pv").textContent=v+"/10";e.target.classList.remove("unset")}else if(f==="x"){n.x=n.x||{};if(v.trim())n.x[id]=v;else delete n.x[id]}else n.t=v;save();return}
+if(b.id==="send"){if(b.dataset.arm){delete b.dataset.arm;b.textContent="End";endS()}else{b.dataset.arm=1;b.textContent="Tap to end";setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent="End"}},3000)}}
+if(b.id==="ai-open")aiOpen(true);if(b.id==="ai-close")aiOpen(false);if(b.id==="ai-send")aiSend();if(b.id==="ai-apply")aiApply();if(b.id==="ai-drop"){aiPend=null;aiMsg("Discarded.")}if(b.id==="ai-undo")aiUndo();
+if(b.id==="dcopy"){navigator.clipboard.writeText(JSON.stringify(st)).then(()=>{syncMsg="Copied. Open Off-Arm in Claude, then paste it on the History tab.";renderSync()},()=>{syncMsg="Couldn't copy. Try again.";renderSync()})}
+if(b.id==="dimp"){try{const v=JSON.parse($("dpaste").value);if(!v||typeof v!=="object"||!v.done)throw 0;for(const k of Object.keys(st))delete st[k];Object.assign(st,v);st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};save();render();toast("Data moved in")}catch(e){syncMsg="That paste isn't Off-Arm data. Copy it again from the old app.";renderSync()}}});
+document.addEventListener("input",e=>{if(e.target.id==="pk-q"){pickList();return}if(e.target.dataset&&e.target.dataset.ptitle!=null){const t=clean(e.target.value);if(t){myDay(sel).t=t;save();renderHead()}return}const nt=e.target.dataset&&e.target.dataset.nt;if(nt){const[k,f,id]=nt.split("|"),n=st.notes[k]=st.notes[k]||{},v=e.target.value;if(f==="p"){n.p=+v;$("pv").textContent=v+"/10";e.target.classList.remove("unset")}else if(f==="x"){n.x=n.x||{};if(v.trim())n.x[id]=v;else delete n.x[id]}else n.t=v;save();return}
 const g=e.target.dataset&&e.target.dataset.lg;if(g){const[k,id,i,j]=g.split("|");const v=e.target.value.trim();st.log[k]=st.log[k]||{};const a=st.log[k][id]=st.log[k][id]||[];a[i]=a[i]||["",""];a[i][j]=v;save();return}if(e.target.id==="q"){st.q=e.target.value;save();const p=e.target.selectionStart;renderDrills();const q=$("q");q.focus();q.setSelectionRange(p,p)}});
 // Sounds: Web Audio beeps (unlocked by the first tap) plus vibration.
 let ac=null;
@@ -537,22 +606,48 @@ const H=t=>({apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/jso
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 async function push(){try{const t=await tok();if(!t)return;const r=await fetch(SB+"/rest/v1/pb_state?on_conflict=user_id",{method:"POST",headers:{...H(t),Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:uid(t),data:st,updated_at:new Date().toISOString()})});
 syncMsg=r.ok?"Synced "+hhmm():"Sync failed ("+r.status+")"}catch(e){syncMsg="Offline: will sync later"}renderSync()}
-function schedPush(){if(!au)return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
+function schedPush(){if(cdoc){clearTimeout(dbT);dbT=setTimeout(()=>cdoc.set(JSON.parse(JSON.stringify(st))).then(()=>{syncMsg="Saved "+hhmm();renderSync()},()=>{syncMsg="Couldn't save to Claude. Kept on this phone.";renderSync()}),1500)}if(!au)return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
 async function pull(){try{const t=await tok();if(!t)return renderSync();const r=await fetch(SB+"/rest/v1/pb_state?select=data",{headers:H(t)});if(!r.ok){syncMsg="Sync failed ("+r.status+")";return renderSync()}
 const[row]=await r.json(),rt=row?row.data.ts||0:-1,lt=st.ts||0;
 if(rt>lt){for(const k of Object.keys(st))delete st[k];Object.assign(st,row.data);st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};localStorage.setItem("pb1",JSON.stringify(st));render();syncMsg="Synced "+hhmm()}
 else if(lt>rt)return push();else syncMsg="Synced "+hhmm()}catch(e){syncMsg="Offline: will sync later"}renderSync()}
 async function sendLink(email){try{const r=await fetch(SB+"/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email,create_user:true})});
 syncMsg=r.ok?"Check your email and tap the link on this phone.":"Couldn't send the link ("+r.status+"). Try again in a minute."}catch(e){syncMsg="Offline. Try again when connected."}renderSync()}
-function renderSync(){const el=$("sync");if(!el)return;el.innerHTML=au?`<b>Cloud backup on</b><span>${esc(syncMsg||"Syncing…")}</span><button class="tb" id="sout">Sign out</button>`:`<b>Back up and sync</b><span>${esc(syncMsg||"Sign in with your email to back up your logs.")}</span><form id="sin"><input class="search" type="email" id="sem" placeholder="you@email.com" required autocomplete="email" aria-label="Email"><button class="tb sbtn">Send link</button></form>`}
+function renderSync(){const el=$("sync");if(!el)return;if(cdoc){el.innerHTML=`<b>Saved to your Claude account</b><span>${esc(syncMsg||"Your logs follow you to any device where you open Off-Arm in Claude.")}</span><details><summary>Bring data from the old app</summary><span>In the old app: History, then Copy my data. Paste it here.</span><textarea class="search" id="dpaste" rows="3" aria-label="Paste old app data"></textarea><button class="tb" id="dimp">Move it in</button></details>`;return}
+if(window.claude){el.innerHTML=`<b>Saved on this device</b><span>${esc(syncMsg||"Connecting to your Claude account…")}</span>`;return}
+el.innerHTML=`<b>Off-Arm now lives in Claude</b><span>${esc(syncMsg||"Copy your data, open Off-Arm in the Claude app, and paste it on the History tab. Claude can change the app for you there.")}</span><button class="tb" id="dcopy">Copy my data</button><a class="vid" href="https://claude.ai/artifact/BunSeZhPhHbNsxVh2cvmUr" target="_blank" rel="noopener">Open Off-Arm in Claude</a>`+(au?`<span>Cloud backup on</span><button class="tb" id="sout">Sign out</button>`:"");return;el.innerHTML=au?`<b>Cloud backup on</b><span>${esc(syncMsg||"Syncing…")}</span><button class="tb" id="sout">Sign out</button>`:`<b>Back up and sync</b><span>${esc(syncMsg||"Sign in with your email to back up your logs.")}</span><form id="sin"><input class="search" type="email" id="sem" placeholder="you@email.com" required autocomplete="email" aria-label="Email"><button class="tb sbtn">Send link</button></form>`}
 document.addEventListener("submit",e=>{if(e.target.id==="sin"){e.preventDefault();syncMsg="Sending…";const v=$("sem").value.trim();renderSync();sendLink(v)}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&au)pull()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lock();upd();sessUpd()}});
 if(st.sess){if(st.sess.k!==ymd(now)){delete st.sess;save()}else runS()}
 window.addEventListener("hashchange",render);
 render();
-if(au)pull();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(au&&!window.claude)pull();
+if(!window.claude&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+// Inside Claude: logs live in one private doc on the viewer's Claude account; newest copy wins.
+if(window.claude)(async()=>{const[db,u]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!u){syncMsg="Not signed in to Claude: saved on this device only.";return renderSync()}
+try{const id=await u.id(),d=db.doc("data/users/"+id+"/state"),s=await d.get();cdoc=d;const r=s.exists?s.data():null,rt=(r&&r.ts)||0,lt=st.ts||0;
+if(rt>lt){for(const k of Object.keys(st))delete st[k];Object.assign(st,JSON.parse(JSON.stringify(r)));st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};try{localStorage.setItem("pb1",JSON.stringify(st))}catch(e){}render()}
+else if(lt>rt&&!(s.metadata&&s.metadata.fromCache))schedPush();syncMsg="Synced "+hhmm()}catch(e){syncMsg="Couldn't reach your Claude account. Saved on this device."}renderSync()})();
+// Ask Claude: sends the request plus this app's own source, applies the edits Claude returns, publishes on Apply.
+let aiS=null,aiA=null,aiPend=null,aiBusy=false;const aiLog=[];
+if(window.claude)Promise.all([claude.use("sample"),claude.use("artifact")]).then(([s,a])=>{if(!s||!a)return;aiS=s;aiA=a;$("ai-open").hidden=false});
+function aiOpen(on){$("ai").hidden=!on;if(on)setTimeout(()=>$("ai-q").focus(),50)}
+function aiMsg(t,cls){const p=document.createElement("p");p.textContent=t;if(cls)p.className=cls;$("ai-log").appendChild(p);p.scrollIntoView({block:"nearest"});$("ai-bar").hidden=!aiPend;try{$("ai-undo").hidden=!localStorage.getItem("pbprev")}catch(e){}}
+async function aiSrc(){try{const r=await fetch(location.href,{cache:"no-store"});if(r.ok){const t=await r.text();if(t.includes('id="ai-open"'))return t}}catch(e){}
+const doc=new DOMParser().parseFromString(SRC0,"text/html");doc.querySelectorAll("script:not([data-app])").forEach(n=>n.remove());return "<!DOCTYPE html>\n"+doc.documentElement.outerHTML}
+async function aiSend(){const q=$("ai-q").value.trim();if(!q||aiBusy||!aiS)return;aiBusy=true;aiPend=null;$("ai-q").value="";aiMsg(q,"me");const w=document.createElement("p");w.className="cl";w.textContent="Reading the app…";$("ai-log").appendChild(w);
+try{const src=await aiSrc();aiLog.push({role:"user",content:q});
+const ask=`You change Off-Arm, a single-file HTML workout app, at its owner's request. The owner is not a developer.\nReply with ONLY a JSON object: {"summary":"one or two plain sentences on what you changed","edits":[{"old":"exact text copied from the source","new":"replacement"}]}.\nRules: each "old" must appear exactly once in the source, so include enough surrounding text. Keep edits small. Never rename the localStorage key "pb1" or existing fields of the saved state (done, shut, log, notes, sess, q, plan, drills): old logs must still load. Keep the ai-open button, the ai panel and every function whose name starts with ai. The page runs in a sandbox: no outside fetch, no alert/confirm/prompt. If the request is a question or unclear, return "edits":[] and answer or ask in "summary".\nEarlier requests this visit: ${JSON.stringify(aiLog.slice(-6,-1).map(m=>m.content))}\nRequest: ${q}\n\nSOURCE:\n${src}`;
+const res=await aiS(ask,{modelTier:"complex",cache:false,onText:({text})=>{w.textContent="Working… "+text.length+" characters"}});
+const m=res.text.match(/\{[\s\S]*\}/);if(!m)throw{message:"Claude's answer wasn't readable. Try asking again."};const j=JSON.parse(m[0]);let out=src;
+for(const e of j.edits||[]){const n=out.split(e.old).length-1;if(n!==1)throw{message:"One change didn't match the app ("+(n?"matched "+n+" places":"text not found")+"). Try again, a bit more specific."};out=out.replace(e.old,()=>e.new)}
+w.textContent=j.summary||"Done.";aiLog.push({role:"assistant",content:j.summary||""});
+if((j.edits||[]).length){if(!/^<!DOCTYPE html>/i.test(out)||!out.includes("</html>"))throw{message:"That change would break the page, so I stopped."};aiPend={src,out};aiMsg("Tap Apply to update the app. It reloads in a few seconds.","hint")}}
+catch(e){w.textContent=(e&&e.code==="not_granted")?"Claude access was declined for this page.":(e&&e.code==="rate_limited")?"Claude is busy. Wait a minute and try again.":(e&&e.message)||"Something went wrong. Try again."}aiBusy=false;$("ai-bar").hidden=!aiPend}
+async function aiApply(){if(!aiPend||!aiA)return;const p=aiPend;aiPend=null;aiMsg("Updating the app…","hint");try{try{localStorage.setItem("pbprev",p.src)}catch(e){}await aiA.publish(p.out)}catch(e){aiMsg(e&&e.code==="conflict"?"The app changed meanwhile. Ask again.":"Couldn't update the app ("+((e&&e.code)||"error")+").")}}
+async function aiUndo(){let p=null;try{p=localStorage.getItem("pbprev")}catch(e){}if(!p||!aiA)return;aiMsg("Putting the last version back…","hint");try{localStorage.removeItem("pbprev");await aiA.publish(p)}catch(e){aiMsg("Couldn't undo ("+((e&&e.code)||"error")+").")}}
+document.addEventListener("keydown",e=>{if(e.target.id==="ai-q"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();aiSend()}});
 }
 </script>
 </body>
