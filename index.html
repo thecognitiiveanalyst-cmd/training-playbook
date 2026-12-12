@@ -144,6 +144,7 @@ ul.rows{list-style:none;margin:0;padding:0}
 .wk td:first-child{font:700 17px "Barlow Condensed";text-transform:uppercase;width:3.2em;color:var(--ball)}
 .small{font-size:13px;color:var(--sub)}
 a{color:var(--ball)}
+.vid span{margin-left:auto;padding-left:10px;font-weight:500;font-size:13px;color:var(--sub);white-space:nowrap}
 .vid{display:flex;align-items:center;min-height:44px;margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--card);font-weight:600;text-decoration:none;line-height:1.3}
 /* depth: lit surfaces, layered shadows, glow on the accent */
 :root{--raise:linear-gradient(180deg,#1b1b1d 0%,#131314 100%);--hi:inset 0 1px 0 rgba(255,255,255,.06);--drop:0 1px 2px rgba(0,0,0,.6),0 12px 28px -14px rgba(0,0,0,.9);--orng:linear-gradient(180deg,#ff9352 0%,#f2661a 100%);--glow:0 6px 14px -6px rgba(0,0,0,.85)}
@@ -347,10 +348,21 @@ wake_rib:{n:"Back-of-ribs breathing",c:"Morning wake-up",p:"0:45–3:45. Your an
 wake_reset:{n:"Posture reset",c:"Morning wake-up",p:"3:45–5:00.",s:["Let your breath go back to normal.","Widen your attention to your whole spine, your feet on the floor and the room sounds.","Open your eyes fully. One deliberate breath into the mid-back spot, then start your morning."]}
 };
 // Tutorial videos from the Weekly Training Plan doc. Privacy-mode links: Recall Gate on the phone doesn't block them.
-const HB=["How Great Guards Handle Intense Pressure (By Any Means)","HMZPUFhDkN4"],HS=["Can't Protect the Ball Against Aggressive Defenders? (The Hoop Sage)","6TfMM_t2qGk"],JG=["Jab & Go Tutorial (Coach Frikki)","5FVxTX7_io4"],PU=["5 Unique Ways to Master the Pull-Up Jumpshot (Marcus Hodges)","jZpCRBuzt2U"];
-const T={heavy:[["The Heavy Ball Workout (Domanic Safarta)","sQrW80OL4PM"]],tennis:[["5 Unique Ball Handling Drills to Keep Your Head Up (One Up)","c0bSiDb-WhE"]],tsplit:[["5 Unique Ball Handling Drills to Keep Your Head Up (One Up)","c0bSiDb-WhE"]],zigzag:[HS],fczig:[HS],pound:[HB],w_tt:[["Tips, Skills, and Drills: Triple Threat (USA Basketball)","KYct_U274JA"]],rip:[["Proper Rip Through (Evolution Basketball Training)","CqhH1FURoik"]],jab:[JG],counters:[JG],inout:[JG],footwork:[["The Ultimate Guide to the Pull-Up (By Any Means)","xLyFaI491ho"]],pull13:[PU],pull45:[PU],elbow12:[PU],stepback:[PU],midclus:[PU],sunpull:[PU],lane:[["#1 Drill for Handling the Ball Against Pressure (DeepGame)","kuqbIpqb9KM"]],paint:[HB],advance:[HB],cues:[HS],live:[HS],film:[["Learn the Gap Theory in 4 Minutes (The Film Room)","7uo-Lpw3nTE"],["How to Run 4 Out 1 In (Coach Josh)","z7qquK4djos"]]};
+// Each link: [what it shows, video, start second]. Times checked against each video's chapters and captions.
+const HB=["By Any Means","HMZPUFhDkN4"],HS=["The Hoop Sage","6TfMM_t2qGk"],JG=["Coach Frikki","5FVxTX7_io4"],PU=["Marcus Hodges","jZpCRBuzt2U"],UG=["By Any Means","xLyFaI491ho"],HV=["Domanic Safarta","sQrW80OL4PM"],TB=["One Up","c0bSiDb-WhE"],TT=["USA Basketball","KYct_U274JA"],DG=["DeepGame","kuqbIpqb9KM"],GT=["The Film Room","7uo-Lpw3nTE"],FO=["Coach Josh","z7qquK4djos"];
+const T={heavy:[["Heavy ball drills",HV,50]],
+tennis:[["3-speed cross",TB,35],["Underhand toss",TB,165],["Overhand snatch",TB,230],["Toss and double cross",TB,286],["Moving toss and between",TB,383]],tsplit:[["Pound and toss",TB,165]],
+zigzag:[["Off-arm as a bar",HS,35]],fczig:[["Off-arm as a bar",HS,35]],pound:[["Ball in the hand longer",HB,158]],
+w_tt:[["Triple-threat position",TT,26],["Read the defender on the catch",TT,86]],
+rip:[["Rip through",JG,51]],jab:[["How to jab",JG,103],["Read your defender",JG,76]],counters:[["Jab counters",JG,205]],inout:[["Jab counters",JG,205]],
+footwork:[["Short step vs long step",UG,95],["Delayed pickup",UG,250],["Long final step",UG,280]],
+pull13:[["Dribble drop",PU,60],["Speed stop + inverted",PU,126],["Drift + fade",PU,217]],pull45:[["Push-stop pull-up",PU,341],["Toe taps",PU,417]],
+elbow12:[["Inside-outside 1-2 stop",PU,126]],stepback:[["Staggered landing",UG,165]],midclus:[["Mid-range pull-up spots",PU,490]],sunpull:[["Speed stop",PU,126],["Key pull-up techniques",UG,185]],
+lane:[["Drill rules",DG,30],["Live reps",DG,139]],paint:[["Turned but still seeing the floor",HB,168]],advance:[["Ready position under pressure",HB,103],["Off-arm swipe",HS,35],["Retreat dribble",HS,135]],
+cues:[["Off-arm swipe",HS,35],["Retreat dribble",HS,135]],live:[["Staying poised",HS,330]],
+film:[["Gap Theory: the four ideas",GT,10],["4-Out 1-In spacing",FO,0],["Face cuts",FO,40]]};
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
-const vids=id=>(T[id]||[]).map(([n,v])=>`<a class="vid" href="https://www.youtube-nocookie.com/embed/${v}" target="_blank" rel="noopener">▶ Tutorial: ${esc(n)}</a>`).join("");
+const vids=id=>(T[id]||[]).map(([n,[by,v],s])=>`<a class="vid" href="https://www.youtube-nocookie.com/embed/${v}?start=${s}&autoplay=1" target="_blank" rel="noopener">▶ ${esc(n)} · ${fmt(s)} <span>${esc(by)}</span></a>`).join("");
 // item = [drill id, dose, rest label, timer [on s, off s, rounds]]
 const L=(id,dose,r)=>[id,dose,r+" s",[r,0,1]];
 const PREP={t:"Prep",min:4,k:"w",items:[["w_ankle","10 per side"],["w_wgs","5 per side"],["dribjog","90 s",0,[90,0,1]]]};
@@ -445,7 +457,7 @@ const kv=view+sel;["main","head"].forEach(id=>$(id).classList.remove("enter"));i
 document.addEventListener("click",e=>{unlock();const b=e.target.closest("button");if(!b)return;const x=b.dataset;
 if(x.d!=null){sel=+x.d;open.clear();curK="";render();scrollTo(0,0);return}
 if(x.mv){move(+x.mv);return}
-if(x.k){const a0=counts(sel);st.done[x.k]=!st.done[x.k];if(!st.done[x.k])delete st.done[x.k];save();render();const ck=document.querySelector(`.chk[data-k="${x.k}"]`);if(st.done[x.k]&&ck){ck.classList.add("pop");const sec=ck.closest(".blk");if(sec.querySelectorAll(".row.done").length===sec.querySelectorAll(".row").length)sec.querySelector(".ct").classList.add("pulse");const a1=counts(sel);if(S[sel]&&a1[0]===a1[1]&&a0[0]<a0[1]){const r=ck.getBoundingClientRect();burst(r.left+24,r.top+r.height/2)}}return}
+if(x.k){const a0=counts(sel);st.done[x.k]=!st.done[x.k];if(!st.done[x.k])delete st.done[x.k];save();render();const ck=document.querySelector(`.chk[data-k="${x.k}"]`);if(st.done[x.k]&&ck){ck.classList.add("pop");const sec=ck.closest(".blk");if(sec.querySelectorAll(".row.done").length===sec.querySelectorAll(".row").length)sec.querySelector(".ct").classList.add("pulse");const a1=counts(sel);if(S[sel]&&a1[0]===a1[1]&&a0[0]<a0[1]){const r=ck.getBoundingClientRect();burst(r.left+24,r.top+r.height/2)}else{const p=x.k.split(":");if(/^\d+$/.test(p[1])){curK=p[1]+":"+p[2];setTimeout(()=>move(1,true),450)}}}return}
 if(x.nv){const[k,f,v]=x.nv.split("|"),n=st.notes[k]=st.notes[k]||{},val=f==="e"?+v:v;if(n[f]===val)delete n[f];else n[f]=val;save();render();return}
 if(x.o){open.has(x.o)?open.delete(x.o):open.add(x.o);render();if(open.has(x.o)){const h=document.querySelector(`[data-o="${x.o}"]`)?.closest("li")?.querySelector(".how");h&&h.classList.add("open-in")}return}
 if(x.shut){st.shut[x.shut]=!st.shut[x.shut];save();render();if(!st.shut[x.shut]){const u=document.querySelector(`[data-shut="${x.shut}"]`)?.closest(".blk")?.querySelector("ul.rows");u&&u.classList.add("open-in")}return}
@@ -491,8 +503,10 @@ if(left<=0){const n=ph.length,f=phEnd;stopT();f&&f();$("ivl").textContent="Done"
 if(adv)cue(ph[pi].c);const p=ph[pi];$("clock").textContent=fmt(Math.ceil(left));$("clock").classList.add("run");$("ivl").textContent=p.l;$("ivl").className="ivl "+p.c;$("big").textContent=fmt(Math.ceil(left));$("ovl").textContent=p.l;$("ovl").className="ovl "+p.c;const a=$("arc");a.classList.toggle("rest",p.c==="rest");a.style.strokeDashoffset=100*(1-left/p.s);breath(p,left);showOv()}
 // Prev/next exercise: walks every item of the day in order, opening its block and steps.
 let curK="";
-function move(d){const s=sess(sel),key=ymd(dateFor(sel)),L=s.blocks.flatMap((bl,bi)=>bl.items.map(it=>bi+":"+it[0]));if(!L.length)return;
-let i=L.indexOf(curK);if(i<0){i=L.findIndex(k=>{const[bi,id]=k.split(":");return !st.done[key+":"+bi+":"+id]});if(i<0)i=0;if(d<0)i=Math.max(0,i-1)}else i=Math.min(L.length-1,Math.max(0,i+d));
+function move(d,auto){const s=sess(sel),key=ymd(dateFor(sel)),L=s.blocks.flatMap((bl,bi)=>bl.items.map(it=>bi+":"+it[0]));if(!L.length)return;
+const undone=k=>{const[bi,id]=k.split(":");return !st.done[key+":"+bi+":"+id]};
+let i=L.indexOf(curK);if(auto){const j=L.findIndex((k,n)=>n>i&&undone(k));i=j<0?L.findIndex(undone):j;if(i<0)return}
+else if(i<0){i=L.findIndex(undone);if(i<0)i=0;if(d<0)i=Math.max(0,i-1)}else i=Math.min(L.length-1,Math.max(0,i+d));
 curK&&open.delete(curK);curK=L[i];open.add(curK);st.shut[sel+":"+curK.split(":")[0]]=false;save();if(view!=="today")location.hash="#today";render();
 document.querySelector(`[data-o="${curK}"]`)?.closest("li")?.scrollIntoView({behavior:"smooth",block:"center"})}
 // Session clock: counts up from Start and buzzes at every block boundary.
