@@ -184,12 +184,28 @@ body.so .seg.nostar{display:none}
 .sheet{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.6)}
 .panel{width:100%;max-width:640px;margin:0 auto;background:var(--card);border-radius:16px 16px 0 0;padding:8px 16px max(16px,env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto}
 .panel h3{text-align:center;font-size:15px;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.crow{margin-top:12px}
+.crow>span{display:block;color:var(--sub2);font-size:13px;font-weight:600}
+.panel .crow .chips{padding:6px 0 0;flex-wrap:nowrap}
+.panel .crow .chip{min-height:44px;padding:0 6px;flex:auto;white-space:normal}
+.cnote{background:var(--line);margin:14px 0 12px}
+.cmsg{color:var(--w);margin:12px 0}
+.cwhy{margin:14px 0;color:var(--sub2)}
+.cwhy b{display:block;color:var(--ink)}
+.ctitle{font-weight:700;font-size:17px;margin-bottom:6px}
+.cblk{margin-bottom:14px}
+.cblk h4{margin:0 0 4px;color:var(--sub);font-size:13px;text-transform:uppercase}
+.cblk div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cblk div>span:last-child{color:var(--sub2);text-align:right;max-width:45%}
+.panel .btn:disabled{opacity:.6}
+.panel .btn{margin-top:8px}
 .opt{display:flex;gap:16px;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
 .opt b{width:20px;text-align:center;flex:none}
 .opt:last-child{border-bottom:0}
 .opt.red{color:var(--f)}
 .panel .chips{padding:12px 0}
 .panel .chip{background:var(--line);flex:1}
+.panel .chip[aria-pressed=true]{background:var(--blue)}
 .lir{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .li{display:flex;align-items:center;gap:12px;flex:1;min-height:64px;text-align:left}
 .li.sel{box-shadow:inset 3px 0 0 var(--blue);padding-left:12px}
@@ -532,12 +548,10 @@ const prevLift=(key,id)=>Object.keys(st.notes).filter(k=>k<key&&st.notes[k].x&&s
 const st={};try{Object.assign(st,JSON.parse(localStorage.getItem("pb1")||"{}"))}catch(e){}
 const save=()=>{st.ts=Date.now();try{localStorage.setItem("pb1",JSON.stringify(st))}catch(e){}schedPush()};
 st.done=st.done||{};st.shut=st.shut||{};st.log=st.log||{};st.notes=st.notes||{};if(st.pv!==3){st.plan={};st.pv=3}applyPlan();
-// Coach: copies a prompt with the last 4 weeks of logs, to paste into Claude. st.day[date] holds coach plans saved earlier.
+// Coach: st.day[date] holds the plan it built for that date; the weekly plan is never touched.
 const over=k=>st.day&&st.day[k];
 const gym=dw=>!!(S[dw]||over(ymd(dateFor(dw))));
 const planned=k=>over(k)||S[new Date(k+"T12:00").getDay()]||REST;
-const co={time:"Full",q:""};
-const TIMES=["20 min","30 min","45 min","60 min","Full"];
 const nm=id=>D[id]?D[id].n:id;
 function coachLog(){const out=[];for(let i=28;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const k=ymd(d);if(d<W0&&k!==ymd(now))continue;
 const ids=new Set(),daily=new Set();Object.keys(st.done).forEach(x=>{const p=x.split(":");if(p[0]!==k)return;(/^[whm]$/.test(p[1])?daily:ids).add(p[2])});
@@ -549,29 +563,30 @@ if(lifts.length)e.sets=lifts;if(daily.size)e.dailyExtras=daily.size;
 if(hasNote(n))e.how=[sumNote(n),n.t,...Object.entries(n.x||{}).map(([id,t])=>nm(id)+": "+t)].filter(Boolean).join(" | ");
 out.push(e)}return out}
 const doneIds=k=>[...new Set(Object.keys(st.done).filter(x=>x.startsWith(k+":")&&/^(\d+|z)$/.test(x.split(":")[1])).map(x=>x.split(":")[2]))];
-function coachPrompt(key){const d=dateFor(sel),wk=wkNo(d);
-const lib=Object.entries(D).filter(([id,v])=>v.c!=="Morning wake-up"&&v.c!=="Myofunctional").map(([id,v])=>`${id} = ${v.n} (${v.c})`).join("\n");
-return `You are the coach inside Baseline, a basketball and lifting app. Decide what this athlete should do on ${DL[sel]} ${key} (today is ${ymd(now)}).
-He often cuts sessions short, swaps exercises, or misses days. Look at what he ACTUALLY did and adjust: make up the most important missed work (main lifts and starred priorities first), don't just repeat what he did yesterday, don't cram everything missed into one day, and keep the weekly balance of two lift days (lower+pull, squat+push) and two ball days.
-Rules: never lifting and basketball in one session. No heavy loads on the spine, no heavy hinges. Heavy ball is dribbling only. Stop for a lower-back tweak, shooting pain or a change in left-quad numbness; if recent notes mention pain or low energy, ease off and say so. Saturday: weight room or home only. Friday and Sunday: Gym B only. Don't schedule hard lifting of the same muscles on back-to-back days. Tue/Thu normally neck work at home; a missed core day can move onto a free day. Rest is a valid answer. Lifts stop with 2-3 reps left.
-Week ${wk} of the routine${isDeload(d)?" and it is a DELOAD week: one fewer set on main lifts, basketball targets cut 25%":""}. Write the doses exactly as he should do them.
-Time available: ${co.time==="Full"?"a normal full session":co.time+", including a short warm-up. The workout must fit."}
-His note for this session: ${co.q.trim()||"(none)"}
-Already checked off on ${key}, do not include again: ${doneIds(key).map(nm).join(", ")||"nothing"}
-
-His normal weekly plan (0=Sunday). Items are [id, dose, restLabel, [workSec,restSec,rounds], star(1=priority)]:
-${JSON.stringify(S)}
-Bonus workouts: ${JSON.stringify(BONUS)}
-
-Last 4 weeks:
-${JSON.stringify(coachLog())}
-
-Exercise library (id = name):
-${lib}
-
-Reply in plain text he can read on his phone: a short title, 2-3 short sentences on what you saw in his logs and why this today, then each block with its minutes and every exercise by name with sets × reps and rest.`}
-function coachCopy(){const fail=()=>toast("Couldn't copy. Try again.");
-try{navigator.clipboard.writeText(coachPrompt(ymd(dateFor(sel)))).then(()=>toast("Coach prompt copied. Paste it into Claude."),fail)}catch(e){fail()}}
+// Everything the coach needs, sent quietly to the server.
+const coach={time:"Full",place:"Full YMCA",energy:"Normal",q:"",busy:false,msg:"",plan:null};
+const COACH_ROWS=[["time","Time",["20 min","30 min","45 min","60 min","Full"]],["place","Place / equipment",["Full YMCA","Weights only","Court only","Home"]],["energy","Energy",["Low","Normal","High"]]];
+function coachRequest(){const key=ymd(now);return {date:key,day:DL[todayDow],week:wkNo(now),deload:isDeload(now),time:coach.time,place:coach.place,energy:coach.energy,note:coach.q.trim().slice(0,200),done:doneIds(key),plan:S,bonus:BONUS,
+catalog:Object.entries(D).map(([id,v])=>[id,v.n,v.c]),log:coachLog().map(e=>({...e,sets:st.log[e.date],notes:st.notes[e.date]}))}}
+const COACH_MSG={signin:"Sign in on Profile to use Coach",offline:"Offline — try again with signal, or use ★ only for the 20-min version","not-allowed":"This account isn't set up for Coach.",nokey:"Coach isn't switched on yet.",busy:"Coach is busy. Try again in a minute."};
+function coachSheet(){const signedOut=!au,off=navigator.onLine===false,p=coach.plan,today=over(ymd(now));
+let h=`<h3>${p?"Today's Coach":"What should I do today?"}</h3>`;
+if(signedOut)h+=`<p class="cmsg">${COACH_MSG.signin}</p><button class="btn blue" data-coach="signin">Go to Profile</button>`;
+else if(p)h+=`<p class="cwhy"><b>Why today</b>${esc(p.why)}</p><p class="ctitle">${esc(p.t)} · ${tot(p)} min${p.court?" · "+esc(p.court):""}</p>${p.blocks.map(b=>`<div class="cblk"><h4>${esc(b.t)} · ${b.min} min</h4>${b.items.map(it=>`<div><span>${it[4]?`<i class="st">★</i> `:""}${esc(D[it[0]].n)}</span><span>${esc(it[1])}</span></div>`).join("")}</div>`).join("")}<button class="btn blue" data-coach="use">Use for today</button><button class="btn grey" data-coach="again">Change answers</button>`;
+else h+=COACH_ROWS.map(([k,label,opts])=>`<div class="crow"><span>${label}</span><div class="chips" role="group" aria-label="${label}">${opts.map(o=>`<button class="chip" data-co-set="${k}|${o}" aria-pressed="${coach[k]===o}">${o}</button>`).join("")}</div></div>`).join("")+`<input class="field cnote" id="co-q" maxlength="200" value="${escA(coach.q)}" placeholder="Note (optional): sore, pickup game…" aria-label="Note for the coach">${off?`<p class="cmsg">${COACH_MSG.offline}</p>`:coach.msg?`<p class="cmsg" role="alert">${esc(coach.msg)}</p>`:""}<button class="btn blue" data-coach="build"${coach.busy?" disabled":""}>${coach.busy?"Building…":"Build today's workout"}</button>`;
+if(today&&!signedOut)h+=`<button class="btn red" data-coach="back">Back to normal plan</button>`;
+sheet(h)}
+const coachOpen=()=>!$("sheet").hidden&&!!$("panel").querySelector("h3")?.textContent.match(/Coach|What should I do/);
+async function coachBuild(){if(coach.busy)return;coach.msg="";coach.busy=true;coachSheet();
+try{if(navigator.onLine===false)throw "offline";const t=await tok();if(!t)throw "signin";
+let r;try{r=await fetch(SB+"/functions/v1/baseline-coach",{method:"POST",headers:H(t),body:JSON.stringify(coachRequest()),signal:AbortSignal.timeout(150000)})}catch(e){throw "offline"}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw r.status===401?"signin":j.error||"model";
+// the server checks this too; never save anything the app can't draw
+const blocks=(j.plan?.blocks||[]).map(b=>({...b,t:clean(b.t),items:(b.items||[]).filter(it=>D[it[0]]).map(it=>{it[1]=clean(it[1]);return it})})).filter(b=>b.items.length);
+if(!blocks.length)throw "model";coach.plan={...j.plan,t:clean(j.plan.t),court:clean(j.plan.court),note:clean(j.plan.note),why:clean(j.plan.why),blocks}}
+catch(e){coach.msg=COACH_MSG[e]||"Coach couldn't build a workout. Try again."}
+coach.busy=false;if(coachOpen())coachSheet();else if(coach.plan)toast("Coach plan is ready. Tap What should I do today?")}
+function coachUse(){const k=ymd(now),p=coach.plan;if(!p)return;st.day=st.day||{};remap(k,p.blocks);st.day[k]=p;coach.plan=null;curK="";sel=todayDow;save();closeSheet();openDay(todayDow);toast("Today's workout is loaded")}
 // Swap the day's plan without losing checkmarks: find each finished exercise again by id.
 function remap(key,blocks){const ids=doneIds(key);Object.keys(st.done).forEach(x=>{const p=x.split(":");if(p[0]===key&&/^(\d+|z)$/.test(p[1]))delete st.done[x]});
 ids.forEach(id=>{const bi=blocks.findIndex(b=>b.items.some(it=>it[0]===id));st.done[key+":"+(bi<0?"z":bi)+":"+id]=true})}
@@ -688,17 +703,17 @@ return `<div class="banner">${g?`<input class="field" data-ptitle value="${escA(
 function logMain(){const W=workout(),{key,s}=W,day=W.bonus==null,dd=day?dateFor(sel):now,wn=wkNo(dd),o=day&&over(key),isGym=!day||gym(sel);let t=0;
 const strip=isGym&&s.blocks.length>1?`<div class="strip">${s.blocks.map((bl,n)=>{const el=`<button class="seg${bl.items.some(it=>it[4])?"":" nostar"}" data-jump="${n}">${esc(bl.t)}<small>${tm(t)} · ${bl.min} min</small></button>`;t+=bl.min;return el}).join("")}</div>`:"";
 return `<div class="title"><h2>${esc(s.t)}</h2><p>${DL[dd.getDay()]}, ${fday(dd)}${s.court?" · "+esc(s.court):""}${isGym&&tot(s)?` · ${tot(s)} min`:""}</p></div>
-<div class="chips"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button>${day?`<button class="chip" data-ed="${edit?"off":"on"}" aria-pressed="${edit}">${edit?"Done editing":"Edit routine"}</button>`:""}${o?`<button class="chip" data-co="back">Back to my plan</button>`:""}</div>
+<div class="chips"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button>${day?`<button class="chip" data-ed="${edit?"off":"on"}" aria-pressed="${edit}">${edit?"Done editing":"Edit routine"}</button>`:""}${o?`<button class="chip" data-co="back">Back to normal plan</button>`:""}</div>
 ${edit&&day?editHTML(W):""}${o&&o.why?`<div class="banner"><b>Coach's plan</b>${esc(o.why)}</div>`:""}${isGym&&wn>0?`<div class="banner">Week ${wn}${isDeload(dd)?" · deload week: one fewer set on each main lift":` · deload in ${5-wn%5} week${5-wn%5>1?"s":""}`}</div>`:""}${day?lastHTML(key):""}${s.note?`<div class="banner">${s.note}</div>`:""}${strip}
 ${day&&morning()&&!edit?dailyHTML("w",key):""}${s.blocks.map((bl,n)=>blockHTML(bl,n,W)).join("")}${day&&!edit?dailyHTML("h",key)+dailyHTML("m",key)+notesHTML(key)+(morning()?"":dailyHTML("w",key)):""}
-<div class="foot">${day?`<button class="btn blue" data-addex>+ Add Exercise</button>${W.key>=ymd(now)?`<button class="btn" data-co="copy">Copy coach prompt</button>`:""}`:""}${running()?`<button class="btn red" id="dropw">Discard Workout</button>`:""}</div>`}
+<div class="foot">${day?`<button class="btn blue" data-addex>+ Add Exercise</button>${W.key===ymd(now)?`<button class="btn" data-coach="open">What should I do today?</button>`:""}`:""}${running()?`<button class="btn red" id="dropw">Discard Workout</button>`:""}</div>`}
 
 /* ---------- tabs ---------- */
 const names=items=>items.map(it=>D[it[0]]?D[it[0]].n:"").filter(Boolean).join(", ");
 const folder=(id,title,n,body)=>`<button class="folder${st.shut[id]?" shut":""}" data-fold="${id}" aria-expanded="${!st.shut[id]}"><i></i>${title} (${n})</button>${st.shut[id]?"":body}`;
 function dayCard(dw){const s=sess(dw),d=dateFor(dw),k=ymd(d),isT=dw===todayDow,n=s.blocks.reduce((a,b)=>a+b.items.length,0),done=s.blocks.reduce((a,b,bi)=>a+b.items.filter(it=>st.done[k+":"+bi+":"+it[0]]).length,0),items=s.blocks.filter(b=>b.k!=="w"&&b.k!=="p").flatMap(b=>b.items).filter(it=>!st.so||it[4]);
-return `<div class="card"><h3>${esc(s.t)}</h3><p class="meta">${isT?`<em>Today</em>`:`${DN[dw]} ${fday(d)}`}${gym(dw)&&tot(s)?` · ${tot(s)} min`:""}${s.court?" · "+esc(s.court):""}${done?` · ${done}/${n} done`:""}</p><p class="names">${esc(names(items.length?items:s.blocks.flatMap(b=>b.items)))||"Nothing planned"}</p><button class="btn ${isT?"blue":"grey"}" data-day="${dw}"${isT?" data-start":""}>${isT?"Start Routine":"Open Routine"}</button></div>`}
-function coachCard(){return `<div class="card"><h3>What should I do today?</h3><div class="chips" role="group" aria-label="Time you have">${TIMES.map(t=>`<button class="chip" data-ct="${t}" aria-pressed="${co.time===t}">${t}</button>`).join("")}</div><input class="field" id="co-q" value="${escA(co.q)}" placeholder="Anything to know? Sore, no cables, swap…" aria-label="Anything the coach should know"><button class="btn grey" data-co="today">Copy coach prompt</button></div>`}
+return `<div class="card"><h3>${esc(s.t)}</h3><p class="meta">${isT?`<em>Today</em>`:`${DN[dw]} ${fday(d)}`}${gym(dw)&&tot(s)?` · ${tot(s)} min`:""}${s.court?" · "+esc(s.court):""}${done?` · ${done}/${n} done`:""}</p><p class="names">${esc(names(items.length?items:s.blocks.flatMap(b=>b.items)))||"Nothing planned"}</p><button class="btn ${isT?"blue":"grey"}" data-day="${dw}"${isT?" data-start":""}>${isT?"Start Routine":"Open Routine"}</button>${isT&&over(k)?`<button class="btn" data-coach="back">Back to normal plan</button>`:""}</div>`}
+const coachCard=()=>`<button class="btn blue" data-coach="open">What should I do today?</button>`;
 function workoutMain(){const order=[todayDow,...[1,2,3,4,5,6,0].filter(d=>d!==todayDow)],k=ymd(now);
 const daily=[["w","Wake-up · 5 min",WAKE.items],["h","Hips, posture + breathing",HIPS.filter(it=>hipDay(it,todayDow))],["m","Myofunctional · Session #3",MYO]];
 return `<h2 class="sec">Quick Start</h2><button class="btn" data-empty>+ Start Empty Workout</button><div style="height:12px"></div>${coachCard()}
@@ -783,7 +798,7 @@ view="log";if(start&&!running()&&!st.sess)startS(true);go("log");render();if(anc
 function emptyWorkout(){sel=todayDow;const k=ymd(now);st.day=st.day||{};
 if(!(st.day[k]&&st.day[k].t==="Quick workout")){const p={t:"Quick workout",court:"",note:"",blocks:[{t:"Workout",min:45,k:"l",items:[]}]};remap(k,p.blocks);st.day[k]=p;save()}
 openDay(todayDow,true);openPicker(0)}
-function coachBack(key){const dw=new Date(key+"T12:00").getDay();delete st.day[key];remap(key,(S[dw]||REST).blocks);curK="";save();render();toast("Back to your plan")}
+function coachBack(key){const dw=new Date(key+"T12:00").getDay();delete st.day[key];remap(key,(S[dw]||REST).blocks);curK="";save();render();toast("Back to your normal plan")}
 
 /* ---------- checking things off ---------- */
 // After a tick: buzz and confetti when the whole day is done, otherwise move to the next exercise.
@@ -807,8 +822,9 @@ if(x.bonus!=null){go("b"+x.bonus);view="b"+x.bonus;if(!st.sess)startS(true);rend
 if(x.resume!=null){if(st.sess.x!=null)go("b"+st.sess.x);else openDay(st.sess.dw);return}
 if(x.empty!=null){emptyWorkout();return}
 if(x.fold){st.shut[x.fold]=!st.shut[x.fold];save();render();return}
-if(x.ct){co.time=x.ct;render();return}
-if(x.co){if(x.co==="back")coachBack(ymd(dateFor(sel)));else{if(x.co==="today")sel=todayDow;coachCopy()}return}
+if(x.coSet){const[k,v]=x.coSet.split("|");coach[k]=v;coach.msg="";coachSheet();return}
+if(x.coach){const v=x.coach;if(v==="open")coachSheet();else if(v==="build")coachBuild();else if(v==="use")coachUse();else if(v==="again"){coach.plan=null;coachSheet()}else if(v==="signin"){closeSheet();go("profile")}else if(v==="back"){closeSheet();sel=todayDow;coachBack(ymd(now))}return}
+if(x.co){coachBack(ymd(dateFor(sel)));return}
 if(x.so!=null){st.so=!st.so;save();render();return}
 if(x.mv){closeSheet();move(+x.mv);return}
 if(x.ed){const v=x.ed;if(v==="on"||v==="off"){edit=v==="on";render();return}
@@ -857,7 +873,7 @@ if(b.id==="savew"){const k=st.sess.k;(st.notes[k]=st.notes[k]||{}).d=Math.round(
 if(b.id==="dropw"){const k=st.sess.k,o=st.day&&st.day[k];endS();if(o&&o.t==="Quick workout"&&!o.blocks.some(z=>z.items.length)){coachBack(k);go("workout")}else render();return}
 if(b.id==="sout"){au=null;saveAu();syncMsg="";renderSync()}
 });
-document.addEventListener("input",e=>{const t=e.target;if(t.id==="co-q"){co.q=t.value;return}
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="co-q"){coach.q=t.value;return}
 if(t.id==="pk-q"){pk.q=t.value;$("pk-list").innerHTML=pickRows();return}
 if(t.id==="pk-dose"){pk.dose=t.value;return}
 if(t.id==="pk-name"){nx.n=t.value;return}

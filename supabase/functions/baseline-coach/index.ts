@@ -1,0 +1,73 @@
+// Today's Coach. Signed-in, allow-listed users only; the Gemini key never leaves the server.
+// Secrets: GEMINI_API_KEY, COACH_USER_IDS (comma-separated auth user ids). Optional: GEMINI_MODEL.
+import { ENERGY, PLACES, prompt, SCHEMA, SYSTEM, TIMES, toPlan } from "./rules.mjs";
+
+const ORIGINS = ["https://thecognitiiveanalyst-cmd.github.io", "http://localhost:5178"];
+const env = (k: string) => Deno.env.get(k) ?? "";
+
+async function userId(auth: string) {
+  if (!auth.startsWith("Bearer ")) return null;
+  const r = await fetch(env("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: env("SUPABASE_ANON_KEY"), Authorization: auth } });
+  return r.ok ? (await r.json()).id as string : null;
+}
+
+async function ask(text: string) {
+  const model = env("GEMINI_MODEL") || "gemini-flash-latest";
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "x-goog-api-key": env("GEMINI_API_KEY"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: [{ text }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.4 },
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!r.ok) {
+    console.error("gemini", r.status, (await r.text()).slice(0, 300));
+    throw r.status === 429 ? "busy" : "model";
+  }
+  const j = await r.json();
+  return JSON.parse((j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join(""));
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin") ?? "";
+  const cors: Record<string, string> = ORIGINS.includes(origin)
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" }
+    : {};
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+  if (origin && !ORIGINS.includes(origin)) return reply(403, { error: "origin" });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return reply(405, { error: "method" });
+  const id = await userId(req.headers.get("authorization") ?? "");
+  if (!id) return reply(401, { error: "signin" });
+  if (!env("COACH_USER_IDS").split(",").map(s => s.trim()).includes(id)) return reply(403, { error: "not-allowed" });
+  if (!env("GEMINI_API_KEY")) return reply(503, { error: "nokey" });
+
+  let body;
+  try {
+    const raw = await req.text();
+    if (raw.length > 300_000) return reply(413, { error: "too-big" });
+    body = JSON.parse(raw);
+  } catch {
+    return reply(400, { error: "bad-request" });
+  }
+  if (!(body.time in TIMES) || !PLACES.includes(body.place) || !ENERGY.includes(body.energy) || !Array.isArray(body.catalog) || !/^\d{4}-\d\d-\d\d$/.test(body.date)) return reply(400, { error: "bad-request" });
+  body.note = String(body.note ?? "").slice(0, 200);
+
+  try {
+    const question = prompt(body);
+    let out = toPlan(await ask(question), body);
+    if (out.thin || out.over) {
+      const why = out.over ? `Your last plan was longer than ${TIMES[body.time]} minutes. Make it shorter.` : "Your last plan used ids that are not in the exercises list. Use only listed ids.";
+      out = toPlan(await ask(question + "\n" + why), body, { trim: true });
+    }
+    if (out.thin || out.over) return reply(502, { error: "no-plan" });
+    return reply(200, { plan: out.plan });
+  } catch (e) {
+    console.error("coach", String(e));
+    return reply(e === "busy" ? 429 : 502, { error: e === "busy" ? "busy" : "model" });
+  }
+});
