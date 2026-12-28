@@ -86,12 +86,13 @@ assert.ok(!r.over && r.plan.blocks.reduce((a, b) => a + b.min, 0) <= 20, "trimme
 
 // server: strangers are refused, the right user gets a checked plan
 const env = { SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "anon", COACH_USER_IDS: "me", GEMINI_API_KEY: "made-up" };
-let serve, modelCalls = 0;
+let serve, modelCalls = 0, asked;
 globalThis.Deno = { env: { get: k => env[k] }, serve: f => { serve = f } };
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, o) => {
   if (String(url).includes("/auth/v1/user")) return o.headers.Authorization === "Bearer stranger" ? Response.json({ id: "them" }) : o.headers.Authorization.startsWith("Bearer x.") ? Response.json({ id: "me" }) : new Response("", { status: 401 });
   modelCalls++;
+  asked = { url: String(url), ...JSON.parse(o.body).generationConfig };
   return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer([block([lift("trap"), lift("split"), lift("csrow")])])) }] } }] });
 };
 await import("./supabase/functions/baseline-coach/index.ts");
@@ -113,6 +114,8 @@ const plan = JSON.stringify(st.plan), log = JSON.stringify(st.log), done = JSON.
 T.coach.q = "made-up note"; T.coach.time = "30 min";
 await T.coachBuild();
 assert.equal(T.coach.msg, "");
+assert.match(asked.url, /models\/gemini-helium:generateContent$/);
+assert.equal(asked.thinkingConfig.thinkingLevel, "high");
 assert.equal(sent.note, "made-up note");
 assert.ok(sent.catalog.length > 100 && sent.log.some(d => d.sets?.split), "catalog and raw sets are sent");
 assert.ok(!st.day?.["2026-12-28"], "nothing saved until Use for today");

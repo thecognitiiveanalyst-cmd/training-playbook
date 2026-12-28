@@ -1,5 +1,5 @@
 // Today's Coach. Signed-in, allow-listed users only; the Gemini key never leaves the server.
-// Secrets: GEMINI_API_KEY, COACH_USER_IDS (comma-separated auth user ids). Optional: GEMINI_MODEL.
+// Secrets: GEMINI_API_KEY, COACH_USER_IDS (comma-separated auth user ids). Optional: GEMINI_MODEL, GEMINI_THINKING.
 import { ENERGY, PLACES, prompt, SCHEMA, SYSTEM, TIMES, toPlan } from "./rules.mjs";
 
 const ORIGINS = ["https://thecognitiiveanalyst-cmd.github.io", "http://localhost:5178"];
@@ -11,17 +11,17 @@ async function userId(auth: string) {
   return r.ok ? (await r.json()).id as string : null;
 }
 
-async function ask(text: string) {
-  const model = env("GEMINI_MODEL") || "gemini-flash-latest";
+async function ask(text: string, ms: number) {
+  const model = env("GEMINI_MODEL") || "gemini-helium";
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": env("GEMINI_API_KEY"), "Content-Type": "application/json" },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.4 },
+      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.4, thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") || "high" } },
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(ms),
   });
   if (!r.ok) {
     console.error("gemini", r.status, (await r.text()).slice(0, 300));
@@ -58,11 +58,15 @@ Deno.serve(async (req: Request) => {
   body.note = String(body.note ?? "").slice(0, 200);
 
   try {
-    const question = prompt(body);
-    let out = toPlan(await ask(question), body);
+    const question = prompt(body), start = Date.now();
+    const first = await ask(question, 90_000);
+    let out = toPlan(first, body);
     if (out.thin || out.over) {
       const why = out.over ? `Your last plan was longer than ${TIMES[body.time]} minutes. Make it shorter.` : "Your last plan used ids that are not in the exercises list. Use only listed ids.";
-      out = toPlan(await ask(question + "\n" + why), body, { trim: true });
+      // Supabase cuts a request off at 150 s, so the second try only gets what is left; else trim the first.
+      const left = 140_000 - (Date.now() - start);
+      const second = left > 20_000 ? await ask(question + "\n" + why, Math.min(90_000, left)).catch(() => first) : first;
+      out = toPlan(second, body, { trim: true });
     }
     if (out.thin || out.over) return reply(502, { error: "no-plan" });
     return reply(200, { plan: out.plan });
