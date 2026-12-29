@@ -520,13 +520,31 @@ const S0={
 };// S = this week's plan: the defaults above, with the person's own edits (st.plan, st.drills) laid over them.
 const S={};
 const clean=v=>String(v||"").replace(/[<>]/g,"").trim();
-function applyPlan(){st.plan=st.plan||{};st.drills=st.drills||{};Object.assign(D,st.drills);for(let i=0;i<7;i++){const v=i in st.plan?st.plan[i]:S0[i];if(v)S[i]=v;else delete S[i]}}
+function applyPlan(){
+st.plan=st.plan||{};st.drills=st.drills||{};Object.assign(D,st.drills);
+for(let i=0;i<7;i++){const v=i in st.plan?st.plan[i]:S0[i];if(v)S[i]=v;else delete S[i]}
+const b={...S},base=new Date();
+for(let i=0;i<7;i++){
+const t=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i-base.getDay());
+const k=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+if(!(k in HOLI))continue;
+const o=HOLI[k];
+if(o===null)delete S[i];
+else if(Array.isArray(o)){if(b[o[0]])S[i]={...b[o[0]],note:o[1]+" "+(b[o[0]].note||"")}}
+else S[i]=o;
+}}
 function myDay(dw){const o=st.day&&st.day[ymd(dateFor(dw))];if(o)return o;if(!(dw in st.plan))st.plan[dw]=S0[dw]?JSON.parse(JSON.stringify(S0[dw])):null;return st.plan[dw]}
 // Bonus menu: grab one when a day opens up unexpectedly (45–60 min at the YMCA).
 const BONUS=[{t:"B1 · Court: pressure + finishing",min:45,k:"b",items:[["w_raise6","1.5 min"],["w_ankle","8 per side"],P(["retreat","6 min · 40s on / 20s off × 6",0,[40,20,6]]),P(["rr_call","5 min · 30s on / 30s off × 5",0,[30,30,5]]),P(["b_sfsh","5 middle, 5 wide"]),["b_upunder","5 per side"],["fczig","6 min · 30s on / 30s off × 6",0,[30,30,6]]]},
 {t:"B2 · Court: shooting + conditioning",min:50,k:"b",items:[["w_raise6","1.5 min"],["w_ankle","8 per side"],P(["zb_cal","15 min",0,[900,0,1]]),P(["midclus","4 clusters of 4"]),P(["tired_fin","8 reps"]),["threes","10 min",0,[600,0,1]],["fczig","6 min · 30s on / 30s off × 6",0,[30,30,6]]]},
 {t:"B3 · Weight room: joint-proofing",min:45,k:"l",items:[["w_band","8 + 1 × 10"],P(L("tibwall","3 × 20",30)),P(L("pallof","3 × 10 per side",45)),P(L("carry","3 × 30 s per side",45)),L("calfbent","3 × 15",30),L("patrick","2 × 12 per side",30),L("facepull","3 × 12–15",45),["hang","2 × 30–45 s",0,[45,45,2]]]}];
 const REST={t:"Rest day",court:"No gym",note:"Recovery is where the lifting turns into muscle. Free afternoon? Grab one from the Bonus folder on the Workout tab. Eat inside 10 AM–6 PM: about 2,800 calories and 165–180 g protein.",blocks:[{t:"Today",min:0,k:"r",items:[["walk","optional"],["film","15 min"],["homemob","10 min"]]}]};
+// One-off date overrides for New Year's week (Skagit YMCA closes 12:00 PM Dec 31, closed Jan 1, regular hours Sat Jan 2); delete after 2027-01-03.
+const HOLI={
+"2026-12-31":[4,"New Year's Eve: Skagit YMCA closes at 12:00 PM today (home neck only — no gym needed)."],
+"2027-01-01":null,
+"2027-01-02":[5,"New Year's week: Lift B moved here from Friday (Skagit YMCA closed Jan 1; regular hours resume Sat Jan 2 — weight room only)."]
+};
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],DL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 // Morning wake-up sits outside s.blocks so the session clock and saved checkmarks keep their block numbers.
 const WAKE={t:"Wake-up",min:5,items:[["wake_light","0:45"],["wake_rib","3 min"],["wake_reset","1:15"]]};

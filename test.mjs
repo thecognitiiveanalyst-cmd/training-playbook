@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,S,sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -211,6 +211,13 @@ await check("5 Neon at medium or higher", async () => {
     assert.match(asked.url, /models\/gemini-4-neon:generateContent$/);
     assert.equal(asked.thinkingConfig.thinkingLevel, want, String(set));
   }
+});
+
+await check("6 New Year holiday overrides", () => {
+  assert.ok(T.S[4] && T.S[4].note.includes("closes at 12:00 PM"), "Thu Dec 31 keeps Home neck with NYE noon-close note");
+  assert.equal(T.S[5], undefined, "Fri Jan 1 has no gym session");
+  assert.equal(T.sess(5).t, "Rest day", "Fri Jan 1 is Rest day");
+  assert.ok(T.S[6] && /^Lift B/.test(T.S[6].t) && T.S[6].note.includes("moved here from Friday"), "Sat Jan 2 gets Lift B moved from Friday");
 });
 
 globalThis.fetch = realFetch;
