@@ -9,14 +9,17 @@ const key = process.env.GEMINI_API_KEY || "", mock = !!process.env.COACH_EVAL_MO
 const model = process.env.GEMINI_MODEL || "gemini-4-neon";
 if (!key && !mock) { console.log("Set GEMINI_API_KEY first."); process.exit(1) }
 
-if (process.argv.includes("--check")) {
+// No process.exit after a request: on Windows it can crash Node and report a good key as refused.
+main: if (process.argv.includes("--check")) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Say ok." }] }], generationConfig: { thinkingConfig: { thinkingLevel: "medium" } } }),
   });
-  console.log(r.ok ? `${model} answers with this key.` : `${model} refused this key (${r.status}): ${(await r.json().catch(() => ({}))).error?.message ?? ""}`);
-  process.exit(r.ok ? 0 : 1);
-}
+  const body = await r.json().catch(() => ({}));
+  console.log(r.ok ? `${model} answers with this key.` : `${model} refused this key (${r.status}): ${body.error?.message ?? ""}`);
+  process.exitCode = r.ok ? 0 : 1;
+  break main;
+} else {
 
 // The app's own exercise list, weekly plan and default goals/context.
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8").split("<script data-app>")[1].split("</script>")[0]
@@ -101,3 +104,4 @@ for (const [name, body, checks] of scenarios) {
 const head = `# Coach check ${started.toISOString().slice(0, 16)} · ${asked}${mock ? " · MOCK" : ""} · ${passed}/${scenarios.length} passed\n`;
 if (!mock) writeFileSync(new URL("coach-eval-results.md", import.meta.url), head + "\n" + lines.join("\n"));
 console.log(head);
+}
