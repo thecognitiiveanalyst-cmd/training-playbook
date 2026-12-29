@@ -11,15 +11,18 @@ async function userId(auth: string) {
   return r.ok ? (await r.json()).id as string : null;
 }
 
+// Never below medium. No other model is ever tried behind your back: a failure is reported, not papered over.
+const thinking = () => { const v = env("GEMINI_THINKING").toLowerCase(); return v === "high" || v === "xhigh" ? v : "medium" };
+
 async function ask(text: string, ms: number) {
-  const model = env("GEMINI_MODEL") || "gemini-helium";
+  const model = env("GEMINI_MODEL") || "gemini-4-neon";
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": env("GEMINI_API_KEY"), "Content-Type": "application/json" },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: "user", parts: [{ text }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.4, thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") || "high" } },
+      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingLevel: thinking() } },
     }),
     signal: AbortSignal.timeout(ms),
   });

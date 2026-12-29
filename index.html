@@ -199,6 +199,7 @@ body.so .seg.nostar{display:none}
 .cblk div>span:last-child{color:var(--sub2);text-align:right;max-width:45%}
 .panel .btn:disabled{opacity:.6}
 .panel .btn{margin-top:8px}
+.card .about{background:var(--card);font-size:16px;line-height:1.45;min-height:160px}
 .opt{display:flex;gap:16px;align-items:center;width:100%;min-height:52px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
 .opt b{width:20px;text-align:center;flex:none}
 .opt:last-child{border-bottom:0}
@@ -566,7 +567,14 @@ const doneIds=k=>[...new Set(Object.keys(st.done).filter(x=>x.startsWith(k+":")&
 // Everything the coach needs, sent quietly to the server.
 const coach={time:"Full",place:"Full YMCA",energy:"Normal",q:"",busy:false,msg:"",plan:null};
 const COACH_ROWS=[["time","Time",["20 min","30 min","45 min","60 min","Full"]],["place","Place / equipment",["Full YMCA","Weights only","Court only","Home"]],["energy","Energy",["Low","Normal","High"]]];
-function coachRequest(){const key=ymd(now);return {date:key,day:DL[todayDow],week:wkNo(now),deload:isDeload(now),time:coach.time,place:coach.place,energy:coach.energy,note:coach.q.trim().slice(0,200),done:doneIds(key),plan:S,bonus:BONUS,
+// The coach's standing context, editable on Profile. Saved as st.goals / st.context only once changed.
+const CARDS={goals:{title:"My Goals",max:1500,def:"1. Durability (hard floor): zero breakdown. Protect spine, knees, ankles, arm, left-quad numbness, jaw, and posture / upper-ab gripping.\n2. Muscle and strength AND basketball, equal and balanced each week: build lean muscle (about +0.5 lb a week, adding load with 2–3 reps left), and hold my own in pickup and 1v1 within a year (handle, finishing, shot mechanics, conditioning). 2 lift days + 2 ball days; neither crowds out the other.\n3. Stick with it: trim volume before skipping. Never a bloated session."},
+context:{title:"Body & Life Context",max:2000,def:"6'3\". Spine-safe training only. Longstanding minor left-quad numbness. Working on posture and not gripping my upper abs.\nHome kit: slant board, two 15 lb dumbbells, door bar, mat.\nYMCA Monday–Friday and Sunday (Friday and Sunday: Gym B only). Saturday: weight room or home only."}};
+const draft={},cardText=k=>st[k]||CARDS[k].def;
+function saveCard(k,v){v=clean(v).slice(0,CARDS[k].max);if(v&&v!==CARDS[k].def)st[k]=v;else delete st[k];delete draft[k];save()}
+function resetCard(k){delete st[k];delete draft[k];save()}
+const profileCards=()=>`<h2 class="sec">Coach</h2>`+Object.entries(CARDS).map(([k,c])=>`<div class="card"><h3>${c.title}</h3><textarea class="field about" data-about="${k}" maxlength="${c.max}" rows="7" aria-label="${c.title}">${esc(draft[k]??cardText(k))}</textarea><button class="btn blue" data-card="save|${k}">Save</button><button class="btn grey" data-card="reset|${k}">Reset to defaults</button></div>`).join("");
+function coachRequest(){const key=ymd(now);return {date:key,day:DL[todayDow],week:wkNo(now),deload:isDeload(now),time:coach.time,place:coach.place,energy:coach.energy,note:coach.q.trim().slice(0,200),goals:cardText("goals"),context:cardText("context"),done:doneIds(key),plan:S,bonus:BONUS,
 catalog:Object.entries(D).map(([id,v])=>[id,v.n,v.c]),log:coachLog().map(e=>({...e,sets:st.log[e.date],notes:st.notes[e.date]}))}}
 const COACH_MSG={signin:"Sign in on Profile to use Coach",offline:"Offline — try again with signal, or use ★ only for the 20-min version","not-allowed":"This account isn't set up for Coach.",nokey:"Coach isn't switched on yet.",busy:"Coach is busy. Try again in a minute."};
 function coachSheet(){const signedOut=!au,off=navigator.onLine===false,p=coach.plan,today=over(ymd(now));
@@ -736,6 +744,7 @@ return `<div class="sync" id="sync"></div>
 <div class="chart">${weeks.map(w=>`<div><i style="height:${w.v/max*100}px"></i>${w.a.getMonth()+1}/${w.a.getDate()}</div>`).join("")}</div>
 <div class="chips">${[["days","Workouts"],["vol","Volume"],["sets","Sets"]].map(([k,l])=>`<button class="chip" data-metric="${k}" aria-pressed="${metric===k}">${l}</button>`).join("")}</div>
 <h2 class="sec">Dashboard</h2><div class="dash"><a href="#drills">Exercises</a><button data-scroll="calh">Calendar</button><a href="#info">Plan guide</a><button data-scroll="recs">Records</button></div>
+${profileCards()}
 <div class="calh" id="calh"><h2 class="sec">${m.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h2><button class="ib" data-cal="-1" aria-label="Previous month">‹</button><button class="ib" data-cal="1" aria-label="Next month">›</button></div><div class="cal">${cal}</div><p class="muted" style="margin-top:8px">Filled = trained. Outlined = a planned gym day.</p>
 <h2 class="sec" id="recs">Records</h2>${lifts.map(id=>{const L=lastFor(id,"9999"),w=L&&[...L.e].reverse().find(x=>x[0])?.[0];return `<button class="li" style="width:100%;border-bottom:1px solid var(--line)" data-ex="${id}"><span class="av">${initials(D[id].n)}</span><span><b>${esc(D[id].n)}</b><small>${L?`${w?w+" lb · ":""}${L.e.map(x=>x[1]).join("/")} · ${fday(new Date(L.day+"T12:00"))}`:"not logged yet"}</small></span></button>`}).join("")}`}
 function libList(){const q=(st.q||"").toLowerCase(),cats=[...new Set(Object.values(D).map(d=>d.c))];
@@ -826,6 +835,7 @@ if(x.coSet){const[k,v]=x.coSet.split("|");coach[k]=v;coach.msg="";coachSheet();r
 if(x.coach){const v=x.coach;if(v==="open")coachSheet();else if(v==="build")coachBuild();else if(v==="use")coachUse();else if(v==="again"){coach.plan=null;coachSheet()}else if(v==="signin"){closeSheet();go("profile")}else if(v==="back"){closeSheet();sel=todayDow;coachBack(ymd(now))}return}
 if(x.co){coachBack(ymd(dateFor(sel)));return}
 if(x.so!=null){st.so=!st.so;save();render();return}
+if(x.card){const[a,k]=x.card.split("|");if(a==="save"){saveCard(k,document.querySelector(`[data-about="${k}"]`).value);render();toast("Saved. The coach uses it next time.")}else if(x.arm){resetCard(k);render();toast("Back to the default")}else{x.arm=1;b.textContent="Tap again to reset";setTimeout(()=>{if(b.isConnected){delete x.arm;b.textContent="Reset to defaults"}},3000)}return}
 if(x.mv){closeSheet();move(+x.mv);return}
 if(x.ed){const v=x.ed;if(v==="on"||v==="off"){edit=v==="on";render();return}
 if(v==="new"){st.plan[sel]={t:"New workout",court:"",note:"",blocks:[{t:"Workout",min:45,k:"b",items:[]}]};save();render();openPicker(0);return}
@@ -874,6 +884,7 @@ if(b.id==="dropw"){const k=st.sess.k,o=st.day&&st.day[k];endS();if(o&&o.t==="Qui
 if(b.id==="sout"){au=null;saveAu();syncMsg="";renderSync()}
 });
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="co-q"){coach.q=t.value;return}
+if(t.dataset.about){draft[t.dataset.about]=t.value;return}
 if(t.id==="pk-q"){pk.q=t.value;$("pk-list").innerHTML=pickRows();return}
 if(t.id==="pk-dose"){pk.dose=t.value;return}
 if(t.id==="pk-name"){nx.n=t.value;return}

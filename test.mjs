@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -55,7 +55,8 @@ assert.ok(dayDone("2026-12-21"));
 assert.match(JSON.stringify(coachLog()), /Dumbbell split squat 25x8, 25x8, 25x8/);
 
 // ---- Coach: rules, server, then build -> use -> undo in the app (made-up data, mock model)
-const { toPlan, allowed, armPain } = await import("./supabase/functions/baseline-coach/rules.mjs");
+const rules = await import("./supabase/functions/baseline-coach/rules.mjs"), { toPlan, allowed, armPain } = rules;
+const failed = [], check = async (name, fn) => { try { await fn() } catch (e) { failed.push(name + ": " + e.message.split("\n")[0]) } };
 const catalog = [["split", "Dumbbell split squat", "Lift"], ["csrow", "Chest-supported dumbbell row", "Lift"], ["bench", "Dumbbell bench press", "Lift"],
   ["trap", "Trap-bar deadlift (or goblet squat)", "Lift"], ["backext", "Back extension", "Lift"], ["c_1", "Barbell back squat", "My exercises"],
   ["threes", "Slot and wing threes", "Shooting"], ["heavy", "Heavy ball: 10 stationary drills", "Handling"], ["w_ankle", "Ankle rocks", "Warmup"], ["myo_bowl", "Perfect bowl", "Myofunctional"]];
@@ -114,8 +115,6 @@ const plan = JSON.stringify(st.plan), log = JSON.stringify(st.log), done = JSON.
 T.coach.q = "made-up note"; T.coach.time = "30 min";
 await T.coachBuild();
 assert.equal(T.coach.msg, "");
-assert.match(asked.url, /models\/gemini-helium:generateContent$/);
-assert.equal(asked.thinkingConfig.thinkingLevel, "high");
 assert.equal(sent.note, "made-up note");
 assert.ok(sent.catalog.length > 100 && sent.log.some(d => d.sets?.split), "catalog and raw sets are sent");
 assert.ok(!st.day?.["2026-12-28"], "nothing saved until Use for today");
@@ -126,5 +125,94 @@ assert.ok(!st.day["2026-12-28"]);
 assert.equal(JSON.stringify(st.plan), plan);
 assert.equal(JSON.stringify(st.log), log);
 assert.deepEqual(JSON.parse(JSON.stringify(Object.keys(st.done).map(k => k.split(":")[2]).sort())), JSON.parse(done) && Object.keys(JSON.parse(done)).map(k => k.split(":")[2]).sort(), "checkmarks survive use + undo");
+
+// ---- Upgrade: safety fixes, pre-computed signals, editable goals/context, Neon defaults
+const cat2 = [...catalog, ["bstance", "B-stance RDL", "Hips + core"], ["c_2", "Single-leg light RDL", "My exercises"], ["c_3", "Barbell RDL", "My exercises"], ["c_4", "Heavy B-stance RDL", "My exercises"], ["c_5", "Romanian deadlift", "My exercises"],
+  ["goblet", "Goblet squat or leg press", "Lift"], ["pulldown", "Lat pulldown", "Lift"], ["incline", "Incline dumbbell press", "Lift"], ["hamseat", "Seated hamstring curl", "Lift"], ["b_mikan", "Regular + reverse Mikan", "Finishing"], ["live", "Live 1v1 / pickup", "Skill"]];
+const req2 = (o = {}) => req({ catalog: cat2, ...o });
+
+await check("1 spine filter", () => {
+  const ok = allowed(req2());
+  assert.ok(ok.has("bstance") && ok.has("c_2"), "light B-stance / single-leg RDL allowed");
+  for (const id of ["trap", "backext", "c_1", "c_3", "c_4", "c_5"]) assert.ok(!ok.has(id), id + " stays blocked");
+  const r = toPlan(answer([block([lift("bstance", { dose: "3 × 8 heavy barbell" }), lift("split"), lift("csrow")])]), req2({ time: "60 min" }));
+  assert.ok(!r.plan.blocks[0].items.some(i => i[0] === "bstance"), "a heavy dose never gets through");
+});
+
+await check("2 ball warm-up before lifting", () => {
+  const warm = block([{ id: "threes", dose: "6 min" }, { id: "b_mikan", dose: "6 min" }], 12, "w");
+  const lifts = block([lift("split"), lift("csrow"), lift("bench")], 30);
+  const ids = (r, o) => toPlan(r, req2({ time: "60 min", ...o })).plan.blocks.flatMap(b => b.items.map(i => i[0]));
+  assert.deepEqual(ids(answer([warm, lifts])), ["threes", "b_mikan", "split", "csrow", "bench"]);
+  for (const o of [{ time: "45 min" }, { place: "Weights only" }, { day: "Saturday" }]) assert.ok(!ids(answer([warm, lifts]), o).includes("threes"), JSON.stringify(o));
+  assert.ok(!ids(answer([lifts, warm])).includes("threes"), "after lifting is not a warm-up");
+  assert.ok(!ids(answer([block(warm.items, 25, "b"), lifts])).includes("threes"), "a long ball block is a full session");
+  const two = [{ date: "2026-12-26", done: ["Slot and wing threes", "Regular + reverse Mikan"] }, { date: "2026-12-23", done: ["Live 1v1 / pickup"] }];
+  assert.ok(!ids(answer([warm, lifts]), { log: two }).includes("threes"), "ball target already met");
+});
+
+await check("3 computeSignals", () => {
+  const s = (w, r, n = 3) => Array.from({ length: n }, () => [w, r, "", true]);
+  const day = (date, done, o = {}) => ({ date, done, ...o });
+  const log = [
+    day("2026-12-07", ["Dumbbell split squat"], { sets: { split: s("25", "8") } }),
+    day("2026-12-12", ["Dumbbell split squat"], { sets: { split: s("25", "8") } }),
+    day("2026-12-18", ["Slot and wing threes", "Regular + reverse Mikan"]),
+    day("2026-12-20", ["Lat pulldown"], { skippedFromPlan: ["Seated hamstring curl"] }),
+    day("2026-12-23", ["Slot and wing threes", "Regular + reverse Mikan"]),
+    day("2026-12-25", ["Goblet squat or leg press", "Lat pulldown", "Dumbbell bench press"]),
+    day("2026-12-27", ["Dumbbell split squat", "Chest-supported dumbbell row", "Incline dumbbell press"], { skippedFromPlan: ["Seated hamstring curl"], notes: { f: "hard", e: 2, p: 1 }, sets: { split: s("25", "8"), csrow: [["40", "12", "f", true]], incline: s("30", "10") } }),
+  ];
+  const plan = { 1: { blocks: [{ items: [["split", "3 × 8–10 per side", 0, 0, 1], ["csrow", "3 × 10–12", 0, 0, 1], ["incline", "3 × 8–10"], ["hamseat", "3 × 10–12"]] }] } };
+  const g = rules.computeSignals(req2({ log, plan, note: "tight hips", deload: true }));
+  assert.equal(g.tier1_today.athleteNote, "tight hips");
+  assert.equal(g.tier1_today.timeCapMinutes, 20);
+  const two = g.tier2_recovery_72h, three = g.tier3_balance_14d, four = Object.fromEntries(g.tier4_progression_28d.map(x => [x.lift, x.state]));
+  assert.ok(two.musclesLast48h.includes("back") && two.musclesLast48h.includes("quads/glutes"));
+  assert.deepEqual(two.howItWent, [{ daysAgo: 1, rating: "Too hard" }]);
+  assert.deepEqual(two.energy1to5, [{ daysAgo: 1, energy: 2 }]);
+  assert.equal(two.highEffortSets, 1);
+  assert.equal(two.deloadWeek, true);
+  assert.equal(two.biometrics, null);
+  assert.deepEqual([three.liftDays7, three.ballDays7, three.daysSinceLowerPull, three.daysSinceSquatPush, three.daysSinceBall], [2, 1, 1, 3, 5]);
+  assert.ok(three.missedMainOrStarred10d.includes("Seated hamstring curl") && !three.missedMainOrStarred10d.includes("Chest-supported dumbbell row"));
+  assert.equal(four["Dumbbell split squat"], "stalled");
+  assert.equal(four["Incline dumbbell press"], "ready_to_progress");
+  assert.equal(four["Seated hamstring curl"], "avoided");
+  const q = rules.prompt(req2({ log, plan, goals: "made-up goal <b>" + "x".repeat(5000), context: "made-up context" }));
+  assert.ok(q.indexOf("tier1_today") < q.indexOf("log_sets"), "signals sit above the raw log");
+  assert.ok(q.includes("made-up goal b") && q.includes("made-up context") && q.length < 20000, "profile text is sent, cleaned and capped");
+});
+
+await check("4 goals and context", async () => {
+  assert.ok(T.saveCard && T.resetCard, "no save/reset for the Profile cards");
+  const keep = JSON.stringify([st.log, st.done, st.notes]);
+  T.saveCard("goals", "made-up goals"); T.saveCard("context", "made-up context");
+  assert.equal(JSON.parse(store.pb1).goals, "made-up goals");
+  assert.equal(JSON.parse(store.pb1).context, "made-up context");
+  assert.equal(JSON.stringify([st.log, st.done, st.notes]), keep, "logs untouched");
+  const merged = T.combine({ log: st.log }, JSON.parse(store.pb1));
+  assert.equal(merged.goals, "made-up goals");
+  assert.equal(T.combine(JSON.parse(store.pb1), { log: {} }).context, "made-up context", "a copy without it keeps ours");
+  const again = { ...ctx, document: any(), window: any() }; again.globalThis = again;
+  vm.runInNewContext(app, again);
+  assert.equal(again.t.st.goals, "made-up goals", "survives a reload");
+  assert.equal(T.coachRequest().context, "made-up context");
+  T.resetCard("goals"); T.resetCard("context");
+  assert.ok(!("goals" in st) && !("context" in st));
+  assert.match(T.coachRequest().goals, /Durability/);
+  assert.match(T.coachRequest().context, /slant board/);
+});
+
+await check("5 Neon at medium or higher", async () => {
+  for (const [set, want] of [[undefined, "medium"], ["low", "medium"], ["high", "high"], ["XHIGH", "xhigh"]]) {
+    env.GEMINI_THINKING = set;
+    assert.equal((await call("Bearer x.a.b")).status, 200);
+    assert.match(asked.url, /models\/gemini-4-neon:generateContent$/);
+    assert.equal(asked.thinkingConfig.thinkingLevel, want, String(set));
+  }
+});
+
 globalThis.fetch = realFetch;
+if (failed.length) { console.log("FAILED\n" + failed.join("\n")); process.exit(1) }
 console.log("ok");
