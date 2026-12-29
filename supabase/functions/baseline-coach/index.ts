@@ -1,6 +1,7 @@
-// Today's Coach. Signed-in, allow-listed users only; the Gemini key never leaves the server.
-// Secrets: GEMINI_API_KEY, COACH_USER_IDS (comma-separated auth user ids). Optional: GEMINI_MODEL, GEMINI_THINKING.
-import { ENERGY, PLACES, prompt, SCHEMA, SYSTEM, TIMES, toPlan } from "./rules.mjs";
+// Today's Coach (Pick & Tweak). Signed-in, allow-listed users only; keys never leave the server.
+// Secrets: GEMINI_API_KEY, COACH_USER_IDS. Optional: GEMINI_MODEL, GEMINI_THINKING, GOOGLE_HEALTH_CLIENT_ID/SECRET.
+import { applyPick, buildCandidates, ENERGY, PICK_SCHEMA, PICK_SYSTEM, pickPrompt, PLACES, TIMES } from "./rules.mjs";
+import { getBiometrics } from "../_shared/google-health.mjs";
 
 const ORIGINS = ["https://thecognitiiveanalyst-cmd.github.io", "http://localhost:5178"];
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -20,9 +21,9 @@ async function ask(text: string, ms: number) {
     method: "POST",
     headers: { "x-goog-api-key": env("GEMINI_API_KEY"), "Content-Type": "application/json" },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: PICK_SYSTEM }] },
       contents: [{ role: "user", parts: [{ text }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingLevel: thinking() } },
+      generationConfig: { responseMimeType: "application/json", responseSchema: PICK_SCHEMA, thinkingConfig: { thinkingLevel: thinking() } },
     }),
     signal: AbortSignal.timeout(ms),
   });
@@ -61,20 +62,22 @@ Deno.serve(async (req: Request) => {
   body.note = String(body.note ?? "").slice(0, 200);
 
   try {
-    const question = prompt(body), start = Date.now();
-    const first = await ask(question, 90_000);
-    let out = toPlan(first, body);
-    if (out.thin || out.over) {
-      const why = out.over ? `Your last plan was longer than ${TIMES[body.time]} minutes. Make it shorter.` : "Your last plan used ids that are not in the exercises list. Use only listed ids.";
-      // Supabase cuts a request off at 150 s, so the second try only gets what is left; else trim the first.
-      const left = 140_000 - (Date.now() - start);
-      const second = left > 20_000 ? await ask(question + "\n" + why, Math.min(90_000, left)).catch(() => first) : first;
-      out = toPlan(second, body, { trim: true });
-    }
-    if (out.thin || out.over) return reply(502, { error: "no-plan" });
-    return reply(200, { plan: out.plan });
+    const gh = env("GOOGLE_HEALTH_CLIENT_ID")
+      ? await getBiometrics(id, env, { today: body.date })
+      : { status: "unconfigured", biometrics: null, cachedAt: null };
+    body.biometrics = gh.biometrics;
+
+    const candidates = buildCandidates(body);
+    if (!candidates.length) return reply(502, { error: "no-plan" });
+    const question = pickPrompt(body, candidates);
+    const pick = await ask(question, 60_000);
+    const out = applyPick(pick, body, candidates);
+    if (out.thin) return reply(502, { error: "no-plan" });
+    return reply(200, { plan: out.plan, biometricsStatus: gh.status, biometrics: gh.biometrics });
   } catch (e) {
     console.error("coach", String(e));
-    return reply(e === "busy" ? 429 : 502, { error: e === "busy" ? "busy" : "model" });
+    return reply(e === "busy" ? 429 : e instanceof Error && e.name === "TimeoutError" ? 504 : 502, {
+      error: e === "busy" ? "busy" : e instanceof Error && e.name === "TimeoutError" ? "timeout" : "model",
+    });
   }
 });

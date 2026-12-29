@@ -228,6 +228,19 @@ body.so .seg.nostar{display:none}
 .chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;height:150px;margin:12px 0}
 .chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:10px;color:var(--sub);white-space:nowrap}
 .chart i{width:100%;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px}
+.pbadge{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;background:var(--line);color:var(--sub2)}
+.pbadge.fav{background:rgba(255,174,0,.18);color:var(--w)}
+.pbadge.like{background:rgba(86,189,35,.18);color:var(--green)}
+.pbadge.dislike,.pbadge.avoid{background:rgba(255,75,75,.16);color:var(--f)}
+.prefbox{background:var(--card);border-radius:10px;padding:12px;margin-bottom:14px;display:grid;gap:8px}
+.prefbox>span{font-size:13px;font-weight:600;color:var(--sub2)}
+.prefbox .chips{flex-wrap:nowrap}
+.prefbox .chip{flex:1;padding:0 4px;background:var(--line);min-height:40px;font-size:12px}
+.prefbox .chip[aria-pressed=true]{background:var(--blue);color:#fff}
+.prefbox .field{background:var(--line);min-height:60px;font-size:14px}
+.ghcard .ghstats{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--sub2)}
+.ghcard .ghstats b{color:var(--ink)}
+.ghcard .two{margin-top:4px}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dash button,.dash a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:8px;background:var(--card);font-weight:600;color:var(--ink);text-decoration:none}
 .calh{display:flex;align-items:center;gap:8px}
@@ -583,8 +596,13 @@ if(hasNote(n))e.how=[sumNote(n),n.t,...Object.entries(n.x||{}).map(([id,t])=>nm(
 out.push(e)}return out}
 const doneIds=k=>[...new Set(Object.keys(st.done).filter(x=>x.startsWith(k+":")&&/^(\d+|z)$/.test(x.split(":")[1])).map(x=>x.split(":")[2]))];
 // Everything the coach needs, sent quietly to the server.
-const coach={time:"Full",place:"Full YMCA",energy:"Normal",q:"",busy:false,msg:"",plan:null};
+const coach={time:"Full",place:"Full YMCA",energy:"Normal",q:"",busy:false,elapsed:0,msg:"",plan:null,bioStatus:null};
 const COACH_ROWS=[["time","Time",["20 min","30 min","45 min","60 min","Full"]],["place","Place / equipment",["Full YMCA","Weights only","Court only","Home"]],["energy","Energy",["Low","Normal","High"]]];
+// Movement ratings & verdict notes (saved as st.prefs[id] = {r: 2|1|-1|-2, n?: string}).
+const PREFS=[[2,"★ Favorite","fav"],[1,"Like","like"],[-1,"Dislike","dislike"],[-2,"Avoid","avoid"]];
+const prefBadge=id=>{const p=st.prefs&&st.prefs[id];if(!p||!p.r)return "";const x=PREFS.find(v=>v[0]===p.r);return x?` <span class="pbadge ${x[2]}">${x[0]===2?"★":x[0]===1?"Like":x[0]===-1?"Dislike":"Avoid"}</span>`:""};
+function setPref(id,r){st.prefs=st.prefs||{};const cur=st.prefs[id]||{};if(cur.r===r)delete cur.r;else cur.r=r;if(!cur.r&&!cur.n)delete st.prefs[id];else st.prefs[id]=cur;save()}
+function setPrefNote(id,v){st.prefs=st.prefs||{};v=clean(v).slice(0,200);const cur=st.prefs[id]||{};if(v)cur.n=v;else delete cur.n;if(!cur.r&&!cur.n)delete st.prefs[id];else st.prefs[id]=cur;save()}
 // The coach's standing context, editable on Profile. Saved as st.goals / st.context only once changed.
 const CARDS={goals:{title:"My Goals",max:1500,def:"1. Durability (hard floor): zero breakdown. Protect spine, knees, ankles, arm, left-quad numbness, jaw, and posture / upper-ab gripping.\n2. Muscle and strength AND basketball, equal and balanced each week: build lean muscle (about +0.5 lb a week, adding load with 2–3 reps left), and hold my own in pickup and 1v1 within a year (handle, finishing, shot mechanics, conditioning). 2 lift days + 2 ball days; neither crowds out the other.\n3. Stick with it: trim volume before skipping. Never a bloated session."},
 context:{title:"Body & Life Context",max:2000,def:"6'3\". Spine-safe training only. Longstanding minor left-quad numbness. Working on posture and not gripping my upper abs.\nHome kit: slant board, two 15 lb dumbbells, door bar, mat.\nYMCA Monday–Friday and Sunday (Friday and Sunday: Gym B only). Saturday: weight room or home only."}};
@@ -592,26 +610,29 @@ const draft={},cardText=k=>st[k]||CARDS[k].def;
 function saveCard(k,v){v=clean(v).slice(0,CARDS[k].max);if(v&&v!==CARDS[k].def)st[k]=v;else delete st[k];delete draft[k];save()}
 function resetCard(k){delete st[k];delete draft[k];save()}
 const profileCards=()=>`<h2 class="sec">Coach</h2>`+Object.entries(CARDS).map(([k,c])=>`<div class="card"><h3>${c.title}</h3><textarea class="field about" data-about="${k}" maxlength="${c.max}" rows="7" aria-label="${c.title}">${esc(draft[k]??cardText(k))}</textarea><button class="btn blue" data-card="save|${k}">Save</button><button class="btn grey" data-card="reset|${k}">Reset to defaults</button></div>`).join("");
-function coachRequest(){const key=ymd(now);return {date:key,day:DL[todayDow],week:wkNo(now),deload:isDeload(now),time:coach.time,place:coach.place,energy:coach.energy,note:coach.q.trim().slice(0,200),goals:cardText("goals"),context:cardText("context"),done:doneIds(key),plan:S,bonus:BONUS,
+function coachRequest(){const key=ymd(now);return {date:key,day:DL[todayDow],week:wkNo(now),deload:isDeload(now),time:coach.time,place:coach.place,energy:coach.energy,note:coach.q.trim().slice(0,200),goals:cardText("goals"),context:cardText("context"),prefs:st.prefs||{},done:doneIds(key),plan:S,bonus:BONUS,
 catalog:Object.entries(D).map(([id,v])=>[id,v.n,v.c]),log:coachLog().map(e=>({...e,sets:st.log[e.date],notes:st.notes[e.date]}))}}
-const COACH_MSG={signin:"Sign in on Profile to use Coach",offline:"Offline — try again with signal, or use ★ only for the 20-min version","not-allowed":"This account isn't set up for Coach.",nokey:"Coach isn't switched on yet.",busy:"Coach is busy. Try again in a minute."};
+const COACH_MSG={signin:"Sign in on Profile to use Coach",offline:"Offline — try again with signal, or use ★ only for the 20-min version",timeout:"Coach took too long. Try again.",network:"Connection dropped while Coach was thinking — keep the screen awake and try again.","not-allowed":"This account isn't set up for Coach.",nokey:"Coach isn't switched on yet.",busy:"Coach is busy. Try again in a minute."};
 function coachSheet(){const signedOut=!au,off=navigator.onLine===false,p=coach.plan,today=over(ymd(now));
 let h=`<h3>${p?"Today's Coach":"What should I do today?"}</h3>`;
 if(signedOut)h+=`<p class="cmsg">${COACH_MSG.signin}</p><button class="btn blue" data-coach="signin">Go to Profile</button>`;
-else if(p)h+=`<p class="cwhy"><b>Why today</b>${esc(p.why)}</p><p class="ctitle">${esc(p.t)} · ${tot(p)} min${p.court?" · "+esc(p.court):""}</p>${p.blocks.map(b=>`<div class="cblk"><h4>${esc(b.t)} · ${b.min} min</h4>${b.items.map(it=>`<div><span>${it[4]?`<i class="st">★</i> `:""}${esc(D[it[0]].n)}</span><span>${esc(it[1])}</span></div>`).join("")}</div>`).join("")}<button class="btn blue" data-coach="use">Use for today</button><button class="btn grey" data-coach="again">Change answers</button>`;
-else h+=COACH_ROWS.map(([k,label,opts])=>`<div class="crow"><span>${label}</span><div class="chips" role="group" aria-label="${label}">${opts.map(o=>`<button class="chip" data-co-set="${k}|${o}" aria-pressed="${coach[k]===o}">${o}</button>`).join("")}</div></div>`).join("")+`<input class="field cnote" id="co-q" maxlength="200" value="${escA(coach.q)}" placeholder="Note (optional): sore, pickup game…" aria-label="Note for the coach">${off?`<p class="cmsg">${COACH_MSG.offline}</p>`:coach.msg?`<p class="cmsg" role="alert">${esc(coach.msg)}</p>`:""}<button class="btn blue" data-coach="build"${coach.busy?" disabled":""}>${coach.busy?"Building…":"Build today's workout"}</button>`;
+else if(p)h+=`${coach.bioStatus==="expired"?`<p class="cmsg">Google Health needs a quick reconnect on Profile.</p>`:""}<p class="cwhy"><b>Why today</b>${esc(p.why)}</p><p class="ctitle">${esc(p.t)} · ${tot(p)} min${p.court?" · "+esc(p.court):""}</p>${p.blocks.map(b=>`<div class="cblk"><h4>${esc(b.t)} · ${b.min} min</h4>${b.items.map(it=>`<div><span>${it[4]?`<i class="st">★</i> `:""}${esc(D[it[0]].n)}</span><span>${esc(it[1])}</span></div>`).join("")}</div>`).join("")}<button class="btn blue" data-coach="use">Use for today</button><button class="btn grey" data-coach="again">Change answers</button>`;
+else h+=COACH_ROWS.map(([k,label,opts])=>`<div class="crow"><span>${label}</span><div class="chips" role="group" aria-label="${label}">${opts.map(o=>`<button class="chip" data-co-set="${k}|${o}" aria-pressed="${coach[k]===o}">${o}</button>`).join("")}</div></div>`).join("")+`<input class="field cnote" id="co-q" maxlength="200" value="${escA(coach.q)}" placeholder="Note (optional): sore, pickup game…" aria-label="Note for the coach">${off?`<p class="cmsg">${COACH_MSG.offline}</p>`:coach.msg?`<p class="cmsg" role="alert">${esc(coach.msg)}</p>`:""}<button class="btn blue" data-coach="build"${coach.busy?" disabled":""}>${coach.busy?`Building…${coach.elapsed?" "+coach.elapsed+"s":""}`:"Build today's workout"}</button>`;
 if(today&&!signedOut)h+=`<button class="btn red" data-coach="back">Back to normal plan</button>`;
 sheet(h)}
 const coachOpen=()=>!$("sheet").hidden&&!!$("panel").querySelector("h3")?.textContent.match(/Coach|What should I do/);
-async function coachBuild(){if(coach.busy)return;coach.msg="";coach.busy=true;coachSheet();
+async function coachBuild(){if(coach.busy)return;coach.msg="";coach.busy=true;coach.elapsed=0;coach.bioStatus=null;coachSheet();
+const ct=setInterval(()=>{coach.elapsed++;const b=$("panel").querySelector('[data-coach="build"]');if(b&&coach.busy)b.textContent=`Building… ${coach.elapsed}s`},1000);
 try{if(navigator.onLine===false)throw "offline";const t=await tok();if(!t)throw "signin";
-let r;try{r=await fetch(SB+"/functions/v1/baseline-coach",{method:"POST",headers:H(t),body:JSON.stringify(coachRequest()),signal:AbortSignal.timeout(150000)})}catch(e){throw "offline"}
+let r;try{r=await fetch(SB+"/functions/v1/baseline-coach",{method:"POST",headers:H(t),body:JSON.stringify(coachRequest()),signal:AbortSignal.timeout(75000)})}
+catch(e){if(e&&(e.name==="TimeoutError"||e.name==="AbortError"))throw "timeout";throw navigator.onLine===false?"offline":"network"}
 const j=await r.json().catch(()=>({}));if(!r.ok)throw r.status===401?"signin":j.error||"model";
 // the server checks this too; never save anything the app can't draw
 const blocks=(j.plan?.blocks||[]).map(b=>({...b,t:clean(b.t),items:(b.items||[]).filter(it=>D[it[0]]).map(it=>{it[1]=clean(it[1]);return it})})).filter(b=>b.items.length);
-if(!blocks.length)throw "model";coach.plan={...j.plan,t:clean(j.plan.t),court:clean(j.plan.court),note:clean(j.plan.note),why:clean(j.plan.why),blocks}}
+if(!blocks.length)throw "model";coach.bioStatus=j.biometricsStatus||null;coach.plan={...j.plan,t:clean(j.plan.t),court:clean(j.plan.court),note:clean(j.plan.note),why:clean(j.plan.why),blocks}}
 catch(e){coach.msg=COACH_MSG[e]||"Coach couldn't build a workout. Try again."}
-coach.busy=false;if(coachOpen())coachSheet();else if(coach.plan)toast("Coach plan is ready. Tap What should I do today?")}
+finally{clearInterval(ct);coach.busy=false;coach.elapsed=0}
+if(coachOpen())coachSheet();else if(coach.plan)toast("Coach plan is ready. Tap What should I do today?")}
 function coachUse(){const k=ymd(now),p=coach.plan;if(!p)return;st.day=st.day||{};remap(k,p.blocks);st.day[k]=p;coach.plan=null;curK="";sel=todayDow;save();closeSheet();openDay(todayDow);toast("Today's workout is loaded")}
 // Swap the day's plan without losing checkmarks: find each finished exercise again by id.
 function remap(key,blocks){const ids=doneIds(key);Object.keys(st.done).forEach(x=>{const p=x.split(":");if(p[0]===key&&/^(\d+|z)$/.test(p[1]))delete st.done[x]});
@@ -757,6 +778,7 @@ const m=new Date(now.getFullYear(),now.getMonth()+calM,1),len=new Date(m.getFull
 const cal="MTWTFSS".split("").map(x=>`<b>${x}</b>`).join("")+"<i></i>".repeat(lead)+Array.from({length:len},(_,i)=>{const d=new Date(m.getFullYear(),m.getMonth(),i+1),k=ymd(d);return `<span class="${[dayDone(k)?"d":S[d.getDay()]&&d>=W0?"g":"",k===ymd(now)?"t":""].join(" ")}" title="${k}">${i+1}</span>`}).join("");
 const lifts=[...new Set([...Object.values(S).flatMap(x=>x.blocks.flatMap(b=>b.items.map(i=>i[0]))),...Object.values(st.log).flatMap(Object.keys)])].filter(id=>D[id]&&D[id].c==="Lift");
 return `<div class="sync" id="sync"></div>
+<div class="card ghcard" id="ghcard" style="margin-top:10px"></div>
 <div class="who"><span class="av">B</span><div class="fstats"><div><small>Workouts</small>${days.length}</div><div><small>Day streak</small>${streak()}</div><div><small>Week</small>${Math.max(1,wkNo(now))}</div></div></div>
 <p><b style="font-size:20px">${metric==="vol"?num(cur)+" lb":cur}</b> <span class="muted">${metric==="days"?(cur===1?"workout":"workouts"):metric==="sets"?"sets":""} this week</span></p>
 <div class="chart">${weeks.map(w=>`<div><i style="height:${w.v/max*100}px"></i>${w.a.getMonth()+1}/${w.a.getDate()}</div>`).join("")}</div>
@@ -766,7 +788,7 @@ ${profileCards()}
 <div class="calh" id="calh"><h2 class="sec">${m.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h2><button class="ib" data-cal="-1" aria-label="Previous month">‹</button><button class="ib" data-cal="1" aria-label="Next month">›</button></div><div class="cal">${cal}</div><p class="muted" style="margin-top:8px">Filled = trained. Outlined = a planned gym day.</p>
 <h2 class="sec" id="recs">Records</h2>${lifts.map(id=>{const L=lastFor(id,"9999"),w=L&&[...L.e].reverse().find(x=>x[0])?.[0];return `<button class="li" style="width:100%;border-bottom:1px solid var(--line)" data-ex="${id}"><span class="av">${initials(D[id].n)}</span><span><b>${esc(D[id].n)}</b><small>${L?`${w?w+" lb · ":""}${L.e.map(x=>x[1]).join("/")} · ${fday(new Date(L.day+"T12:00"))}`:"not logged yet"}</small></span></button>`}).join("")}`}
 function libList(){const q=(st.q||"").toLowerCase(),cats=[...new Set(Object.values(D).map(d=>d.c))];
-return cats.map(c=>{const ids=Object.keys(D).filter(id=>D[id].c===c&&(!q||(D[id].n+" "+(D[id].a||"")+" "+(D[id].p||"")+" "+D[id].s.join(" ")).toLowerCase().includes(q)));return ids.length?`<h2 class="sec">${c}</h2>${ids.map(id=>`<button class="li" style="width:100%;border-bottom:1px solid var(--line)" data-ex="${id}"><span class="av">${initials(D[id].n)}</span><span><b>${esc(D[id].n)}</b><small>${esc(D[id].c)}</small></span></button>`).join("")}`:""}).join("")||`<p class="muted">No drill matches that.</p>`}
+return cats.map(c=>{const ids=Object.keys(D).filter(id=>D[id].c===c&&(!q||(D[id].n+" "+(D[id].a||"")+" "+(D[id].p||"")+" "+D[id].s.join(" ")).toLowerCase().includes(q)));return ids.length?`<h2 class="sec">${c}</h2>${ids.map(id=>`<button class="li" style="width:100%;border-bottom:1px solid var(--line)" data-ex="${id}"><span class="av">${initials(D[id].n)}</span><span><b>${esc(D[id].n)}${prefBadge(id)}</b><small>${esc(D[id].c)}</small></span></button>`).join("")}`:""}).join("")||`<p class="muted">No drill matches that.</p>`}
 const drillsMain=()=>`<input class="field" id="q" type="search" placeholder="Search exercises, e.g. rip, spin, pull-up" value="${escA(st.q||"")}" aria-label="Search exercises"><div id="lib">${libList()}</div>`;
 function infoMain(){return `<div class="info">
 <h2>The week</h2><table class="wk"><tbody>${[1,2,3,4,5,6,0].filter(i=>S[i]).map(i=>`<tr><td>${DN[i]}</td><td>${esc(S[i].t)}<br><span class="muted">${S[i].court?esc(S[i].court)+" · ":""}${tot(S[i])} min</span></td></tr>`).join("")}</tbody></table>
@@ -794,10 +816,12 @@ const heavy=Math.max(0,...all.map(x=>+x[0]||0)),best=all.reduce((b,x)=>(+x[0]||0
 const body=det.tab==="how"?`<div class="how">${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(id)}</div>`
 :det.tab==="hist"?done.slice(0,30).map(k=>`<div class="kv" style="display:block;padding:10px 0"><b>${fdate(k)}</b><p class="muted">${(st.log[k]?.[id]||[]).filter(x=>x&&x[1]&&x[2]!=="x").map(x=>`${x[0]?esc(x[0])+" lb":"bw"} × ${esc(x[1])}${x[2]==="w"?" (W)":x[2]?" ("+x[2].toUpperCase()+")":""}`).join(", ")||"checked off"}</p>${st.notes[k]?.x?.[id]?`<p class="muted">${esc(st.notes[k].x[id])}</p>`:""}</div>`).join("")||`<p class="muted">Nothing logged yet.</p>`
 :`<div class="kv"><span>Times done</span><span>${done.length}</span></div><div class="kv"><span>Heaviest weight</span><span>${heavy?heavy+" lb":"–"}</span></div><div class="kv"><span>Best set</span><span>${best?`${best[0]?esc(best[0])+" lb":"bw"} × ${esc(best[1])}`:"–"}</span></div><div class="kv"><span>Last time</span><span>${done[0]?fdate(done[0]):"–"}</span></div>`;
-return pageBar(esc(d.n),backBtn)+`<div class="scroll"><div class="utabs">${[["sum","Summary"],["hist","History"],["how","How to"]].map(([k,l])=>`<button data-tab="${k}" aria-pressed="${det.tab===k}">${l}</button>`).join("")}</div>${body}</div>`}
+const pf=(st.prefs&&st.prefs[id])||{};
+const prefBox=`<div class="prefbox"><span>Your take (Coach uses this)</span><div class="chips" role="group" aria-label="Movement rating">${PREFS.map(([r,l])=>`<button class="chip" data-pref="${id}|${r}" aria-pressed="${pf.r===r}">${l}</button>`).join("")}</div><textarea class="field" rows="2" maxlength="200" data-pref-note="${id}" placeholder="Why? e.g. love starting with this, feels awkward on shoulder…" aria-label="Verdict note for ${escA(d.n)}">${esc(pf.n||"")}</textarea></div>`;
+return pageBar(esc(d.n),backBtn)+`<div class="scroll"><div class="utabs">${[["sum","Summary"],["hist","History"],["how","How to"]].map(([k,l])=>`<button data-tab="${k}" aria-pressed="${det.tab===k}">${l}</button>`).join("")}</div>${prefBox}${body}</div>`}
 const openDetail=id=>{if(!D[id])return;det={id,tab:"how"};openPage(detPage)};
 function pickRows(){const q=pk.q.toLowerCase(),ids=Object.keys(D).filter(id=>(!pk.cat||D[id].c===pk.cat)&&(!q||(D[id].n+" "+D[id].c+" "+(D[id].a||"")).toLowerCase().includes(q)));
-return ids.map(id=>{const on=pk.sel.includes(id);return `<div class="lir"><button class="li${on?" sel":""}" data-pk="${id}" aria-pressed="${on}"><span class="av">${on?svg("check",20):initials(D[id].n)}</span><span><b>${esc(D[id].n)}</b><small>${esc(D[id].c)}</small></span></button><button class="ib" data-ex="${id}" aria-label="About ${escA(D[id].n)}">${svg("trend")}</button></div>`}).join("")||`<p class="muted">No match. Tap Create to make your own.</p>`}
+return ids.map(id=>{const on=pk.sel.includes(id);return `<div class="lir"><button class="li${on?" sel":""}" data-pk="${id}" aria-pressed="${on}"><span class="av">${on?svg("check",20):initials(D[id].n)}</span><span><b>${esc(D[id].n)}${prefBadge(id)}</b><small>${esc(D[id].c)}</small></span></button><button class="ib" data-ex="${id}" aria-label="About ${escA(D[id].n)}">${svg("trend")}</button></div>`}).join("")||`<p class="muted">No match. Tap Create to make your own.</p>`}
 function pickPage(){const cats=[...new Set(Object.values(D).map(d=>d.c))];
 return pageBar("Add Exercise",`<button class="tx" data-close>Cancel</button>`,`<button class="tx" data-create>Create</button>`)+`<div class="scroll"><input class="field" id="pk-q" type="search" value="${escA(pk.q)}" placeholder="Search exercise" aria-label="Search exercise"><button class="btn${pk.cat?" blue":""}" data-cats style="margin-top:8px">${pk.cat||"All Categories"}</button>${pk.cats?`<div class="chips" style="margin-top:8px">${["",...cats].map(c=>`<button class="chip" data-pkcat="${escA(c)}" aria-pressed="${pk.cat===c}">${c||"All"}</button>`).join("")}</div>`:""}<div id="pk-list">${pickRows()}</div></div>${pk.sel.length?`<footer><input class="field" id="pk-dose" value="${escA(pk.dose)}" placeholder="Amount (optional), e.g. 3 × 10 or 5 min" aria-label="Amount"><button class="btn blue" id="pk-add">Add ${pk.sel.length} exercise${pk.sel.length>1?"s":""}</button></footer>`:""}`}
 const openPicker=bi=>{pk={bi,q:"",cat:"",cats:false,sel:[],dose:""};openPage(pickPage)};
@@ -816,7 +840,7 @@ function render(){applyPlan();view=route();const L=logging(),kv=view+(view==="lo
 if(L){$("bar").innerHTML=logBar(workout());$("main").innerHTML=logMain()}
 else{const titles={home:"Home",workout:"Workout",profile:"Profile",drills:"Exercises",info:"Plan guide"},sub=view==="drills"||view==="info";
 $("bar").innerHTML=`<div class="barin">${sub?`<button class="ib" data-nav="workout" aria-label="Back">${svg("back")}</button>`:`<b class="brand">Baseline</b>`}<h1>${titles[view]}</h1>${sub?`<span class="ib"></span>`:`<b class="brand" aria-hidden="true">Baseline</b>`}</div>`;
-$("main").innerHTML=view==="home"?homeMain():view==="profile"?profileMain():view==="drills"?drillsMain():view==="info"?infoMain():workoutMain();if(view==="profile")renderSync()}
+$("main").innerHTML=view==="home"?homeMain():view==="profile"?profileMain():view==="drills"?drillsMain():view==="info"?infoMain():workoutMain();if(view==="profile"){renderSync();renderGh();if(au&&!gh.loaded&&!gh.busy)ghCall("status")}}
 ["home","workout","profile"].forEach(v=>$("n-"+v).classList.toggle("on",v===(view==="drills"||view==="info"?"workout":view)));
 document.body.classList.toggle("so",!!st.so&&L);
 dockUpd();drawFull();sessUpd();if(moved)scrollTo(0,0)}
@@ -854,6 +878,8 @@ if(x.coach){const v=x.coach;if(v==="open")coachSheet();else if(v==="build")coach
 if(x.co){coachBack(ymd(dateFor(sel)));return}
 if(x.so!=null){st.so=!st.so;save();render();return}
 if(x.card){const[a,k]=x.card.split("|");if(a==="save"){saveCard(k,document.querySelector(`[data-about="${k}"]`).value);render();toast("Saved. The coach uses it next time.")}else if(x.arm){resetCard(k);render();toast("Back to the default")}else{x.arm=1;b.textContent="Tap again to reset";setTimeout(()=>{if(b.isConnected){delete x.arm;b.textContent="Reset to defaults"}},3000)}return}
+if(x.pref){const[id,r]=x.pref.split("|");setPref(id,+r);drawFull();return}
+if(x.gh){if(x.gh==="connect")ghConnect();else if(x.gh==="sync")ghCall("sync");else if(x.gh==="disconnect")ghCall("disconnect");return}
 if(x.mv){closeSheet();move(+x.mv);return}
 if(x.ed){const v=x.ed;if(v==="on"||v==="off"){edit=v==="on";render();return}
 if(v==="new"){st.plan[sel]={t:"New workout",court:"",note:"",blocks:[{t:"Workout",min:45,k:"b",items:[]}]};save();render();openPicker(0);return}
@@ -871,7 +897,7 @@ if(b.id==="pk-make"){const n=clean(nx.n);if(!n){$("pk-name").focus();return}cons
 if(b.id==="pk-add"){pickAdd();return}
 if(x.ex){closeSheet();openDetail(x.ex);return}
 if(x.tab){det.tab=x.tab;drawFull();return}
-if(x.menu){const[,bi,id]=x.menu.split(":"),f=find(x.menu),plain=/^\d+$/.test(bi)&&!isBonus();sheet(`<h3>${esc(D[id].n)}</h3><button class="opt" data-ex="${id}">How to, history, records</button><button class="opt" data-note="${x.menu}">Add a note</button>${f.rest?`<button class="opt" data-rest="${f.rest}" data-n="${escA(D[id].n)}">Start rest timer (${dur(f.rest)})</button>`:""}${plain?`<button class="opt red" data-rm="${bi}|${id}">Remove exercise</button>`:""}`);return}
+if(x.menu){const[,bi,id]=x.menu.split(":"),f=find(x.menu),plain=/^\d+$/.test(bi)&&!isBonus();sheet(`<h3>${esc(D[id].n)}</h3><button class="opt" data-ex="${id}">Rate, how to, history, records</button><button class="opt" data-note="${x.menu}">Add a note</button>${f.rest?`<button class="opt" data-rest="${f.rest}" data-n="${escA(D[id].n)}">Start rest timer (${dur(f.rest)})</button>`:""}${plain?`<button class="opt red" data-rm="${bi}|${id}">Remove exercise</button>`:""}`);return}
 if(x.note){noteOpen.add(x.note);closeSheet();render();const[key,bi,id]=x.note.split(":");document.querySelector(`[data-row="${bi}:${id}"] .lnote`)?.focus();return}
 if(x.type){const[ek,i]=x.type.split("|"),o=(t,c,m,l)=>`<button class="opt${t==="x"?" red":""}" data-settype="${ek}|${i}|${t}"><b class="sn ${c}" style="height:auto;padding:0">${m}</b>${l}</button>`;sheet(`<h3>Select Set Type</h3>${o("w","w","W","Warm Up Set")}${o("","","1","Normal Set")}${o("f","f","F","Failure Set")}${o("d","d","D","Drop Set")}${o("x","f","✕","Remove Set")}`);return}
 if(x.settype){const[ek,i,t]=x.settype.split("|");setType(ek,+i,t);return}
@@ -903,6 +929,7 @@ if(b.id==="sout"){au=null;saveAu();syncMsg="";renderSync()}
 });
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="co-q"){coach.q=t.value;return}
 if(t.dataset.about){draft[t.dataset.about]=t.value;return}
+if(t.dataset.prefNote){setPrefNote(t.dataset.prefNote,t.value);return}
 if(t.id==="pk-q"){pk.q=t.value;$("pk-list").innerHTML=pickRows();return}
 if(t.id==="pk-dose"){pk.dose=t.value;return}
 if(t.id==="pk-name"){nx.n=t.value;return}
@@ -993,6 +1020,34 @@ async function sendLink(email){try{const r=await fetch(SB+"/auth/v1/otp?redirect
 syncMsg=r.ok?"Check your email and tap the link on this phone.":"Couldn't send the link ("+r.status+"). Try again in a minute."}catch(e){syncMsg="Offline. Try again when connected."}renderSync()}
 function renderSync(){const el=$("sync");if(!el)return;
 el.innerHTML=au?`<b>Cloud backup on</b><span>${esc(syncMsg||"Syncing…")}</span><button class="btn grey sm" id="sout">Sign out</button>`:`<b>Back up and sync</b><span>${esc(syncMsg||"Sign in with your email to back up your logs.")}</span><form id="sin"><input class="field" type="email" id="sem" placeholder="you@email.com" required autocomplete="email" aria-label="Email"><button class="btn blue sm">Send link</button></form>`}
+// Google Health API v4 (optional, personal Testing-mode OAuth via Supabase Edge Function).
+const gh={loaded:false,configured:false,connected:false,status:"none",biometrics:null,cachedAt:null,busy:false,msg:""};
+{const sq=new URLSearchParams(location.search||""),gf=sq.get("gh");if(gf){sq.delete("gh");const rest=sq.toString();history.replaceState(null,"",location.pathname+(rest?"?"+rest:"")+(location.hash||"#profile"));setTimeout(()=>toast(gf==="ok"?"Google Health connected":"Google Health connection failed"),200)}}
+function renderGh(){const el=$("ghcard");if(!el)return;let h=`<h3>Google Health</h3>`;
+if(!au)h+=`<p class="muted">Sign in above to connect Google Health.</p>`;
+else if(gh.busy&&!gh.loaded)h+=`<p class="muted">Checking connection…</p>`;
+else if(gh.loaded&&!gh.configured)h+=`<p class="muted">Waiting on Google Health OAuth keys in Supabase.</p>`;
+else if(gh.status==="expired")h+=`<p class="cmsg" style="margin:0">Weekly refresh needed (Google Testing mode).</p>${gh.msg?`<p class="muted">${esc(gh.msg)}</p>`:""}<button class="btn blue" data-gh="connect"${gh.busy?" disabled":""}>Reconnect Google Health</button>`;
+else if(gh.connected){const b=gh.biometrics,parts=b?[b.lastNightSleepHrs!=null?`<span>Sleep <b>${b.lastNightSleepHrs}h</b></span>`:"",b.latestHrvMs!=null?`<span>HRV <b>${b.latestHrvMs} ms</b></span>`:"",b.latestRhrBpm!=null?`<span>RHR <b>${b.latestRhrBpm} bpm</b></span>`:""].filter(Boolean):[];
+h+=parts.length?`<div class="ghstats">${parts.join("")}</div><p class="muted">${b.flag&&b.flag!=="normal"?"Recovery flag: "+esc(b.flag.replace(/,/g,", ")):"7-day recovery looks normal"}${gh.cachedAt?" · synced "+new Date(gh.cachedAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):""}</p>`:`<p class="muted">Connected · no recent sleep/HRV data yet.</p>`;
+if(gh.msg)h+=`<p class="muted">${esc(gh.msg)}</p>`;
+h+=`<div class="two"><button class="btn grey" data-gh="sync"${gh.busy?" disabled":""}>${gh.busy?"Syncing…":"Sync now"}</button><button class="btn red" data-gh="disconnect"${gh.busy?" disabled":""}>Disconnect</button></div>`}
+else h+=`<p class="muted">Pull last 7 days of sleep, HRV, and resting heart rate into Today's Coach.</p>${gh.msg?`<p class="cmsg" style="margin:0">${esc(gh.msg)}</p>`:""}<button class="btn blue" data-gh="connect"${gh.busy?" disabled":""}>${gh.busy?"Connecting…":"Connect Google Health"}</button>`;
+el.innerHTML=h}
+async function ghCall(action){if(gh.busy)return;gh.busy=true;gh.msg="";renderGh();
+try{const t=await tok();if(!t){gh.loaded=true;return}
+const r=await fetch(SB+"/functions/v1/google-health-auth",{method:"POST",headers:H(t),body:JSON.stringify({action}),signal:AbortSignal.timeout(15000)});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||"err";
+if(action==="status"){gh.configured=!!j.configured;gh.connected=!!j.connected;gh.status=j.status||"none";gh.biometrics=j.biometrics||null;gh.cachedAt=j.cachedAt||null;gh.loaded=true}
+else if(action==="sync"){gh.status=j.status||gh.status;gh.biometrics=j.biometrics??gh.biometrics;gh.cachedAt=j.cachedAt||gh.cachedAt;gh.connected=gh.status!=="none";gh.msg=gh.status==="expired"?"Reconnect needed.":j.biometrics?"Synced.":"No recent data returned.";toast(gh.msg)}
+else if(action==="disconnect"){gh.connected=false;gh.status="none";gh.biometrics=null;gh.cachedAt=null;gh.msg="Disconnected.";toast("Google Health disconnected")}}
+catch(e){gh.msg=e==="not-configured"?"Waiting on Google Health OAuth keys.":"Couldn't reach Google Health right now."}
+finally{gh.busy=false;renderGh()}}
+async function ghConnect(){if(gh.busy)return;gh.busy=true;gh.msg="";renderGh();
+try{const t=await tok();if(!t)return;
+const r=await fetch(SB+"/functions/v1/google-health-auth",{method:"POST",headers:H(t),body:JSON.stringify({action:"start",returnTo:location.origin+location.pathname}),signal:AbortSignal.timeout(10000)});
+const j=await r.json().catch(()=>({}));if(!r.ok||!j.url)throw j.error||"err";location.href=j.url}
+catch(e){gh.msg=e==="not-configured"?"Waiting on Google Health OAuth keys.":"Couldn't start Google sign-in.";gh.busy=false;renderGh()}}
 document.addEventListener("submit",e=>{if(e.target.id==="sin"){e.preventDefault();syncMsg="Sending…";const v=$("sem").value.trim();renderSync();sendLink(v)}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&au)pull()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lock();upd();sessUpd()}});

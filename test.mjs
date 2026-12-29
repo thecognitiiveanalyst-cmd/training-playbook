@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,S,sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,S,sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -94,7 +94,8 @@ globalThis.fetch = async (url, o) => {
   if (String(url).includes("/auth/v1/user")) return o.headers.Authorization === "Bearer stranger" ? Response.json({ id: "them" }) : o.headers.Authorization.startsWith("Bearer x.") ? Response.json({ id: "me" }) : new Response("", { status: 401 });
   modelCalls++;
   asked = { url: String(url), ...JSON.parse(o.body).generationConfig };
-  return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer([block([lift("trap"), lift("split"), lift("csrow")])])) }] } }] });
+  const pickReply = { pick: "lift_a", title: "Short <b>lift</b>", why: "Because.", swaps: [{ replace: "csrow", with: "trap" }], doseEdits: [], drop: [], add: [] };
+  return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(pickReply) }] } }] });
 };
 await import("./supabase/functions/baseline-coach/index.ts");
 const call = (auth, origin = "http://localhost:5178", body = req(), method = "POST") => serve(new Request("https://f.test", { method, headers: { origin, ...(auth ? { authorization: auth } : {}) }, body: method === "POST" ? JSON.stringify(body) : undefined }));
@@ -119,7 +120,7 @@ assert.equal(sent.note, "made-up note");
 assert.ok(sent.catalog.length > 100 && sent.log.some(d => d.sets?.split), "catalog and raw sets are sent");
 assert.ok(!st.day?.["2026-12-28"], "nothing saved until Use for today");
 T.coachUse();
-assert.equal(st.day["2026-12-28"].blocks[0].items[0][0], "split");
+assert.ok(st.day["2026-12-28"].blocks.flatMap(b => b.items.map(i => i[0])).includes("split"));
 T.coachBack("2026-12-28");
 assert.ok(!st.day["2026-12-28"]);
 assert.equal(JSON.stringify(st.plan), plan);
@@ -218,6 +219,123 @@ await check("6 New Year holiday overrides", () => {
   assert.equal(T.S[5], undefined, "Fri Jan 1 has no gym session");
   assert.equal(T.sess(5).t, "Rest day", "Fri Jan 1 is Rest day");
   assert.ok(T.S[6] && /^Lift B/.test(T.S[6].t) && T.S[6].note.includes("moved here from Friday"), "Sat Jan 2 gets Lift B moved from Friday");
+});
+
+await check("7 Pick & Tweak", () => {
+  const fullReq = JSON.parse(JSON.stringify(T.coachRequest()));
+  const cands = rules.buildCandidates({ ...fullReq, time: "60 min", place: "Full YMCA", energy: "Normal", prefs: { split: { r: 2, n: "favorite opener" }, csrow: { r: -1, n: "boring today" } } });
+  assert.ok(cands.length >= 3, "multiple candidates built for Full YMCA");
+  assert.ok(cands.some(c => c.id === "lift_a") && cands.some(c => c.id === "ball_a"));
+  const painCands = rules.buildCandidates({ ...fullReq, time: "45 min", place: "Full YMCA", energy: "Normal", note: "arm pain today" });
+  assert.ok(painCands.some(c => c.id === "lower_arm_sparing"), "arm pain adds arm-sparing lower candidate");
+  const homeCands = rules.buildCandidates({ ...fullReq, time: "20 min", place: "Home", energy: "Normal" });
+  assert.ok(homeCands.length >= 2 && homeCands.every(c => c.min <= 20), "home candidates fit 20 min cap");
+
+  // Compact prompt stays well under 8,000 chars even with a full 28-day log + 140-item catalog
+  const log28 = Array.from({ length: 28 }, (_, i) => ({
+    date: `2026-12-${String(Math.max(1, 28 - i)).padStart(2, "0")}`,
+    done: ["Dumbbell split squat", "Chest-supported dumbbell row", "Incline dumbbell press"],
+    sets: { split: [["25", "8", "", 1], ["25", "8", "", 1], ["25", "8", "", 1]] },
+    notes: { t: "solid workout ".repeat(4), e: 4, f: "right" },
+  }));
+  const pp = rules.pickPrompt({ ...fullReq, time: "60 min", log: log28, prefs: { split: { r: 2 }, csrow: { r: -1, n: "meh" } } }, cands);
+  assert.ok(pp.length < 8000, `pickPrompt too large: ${pp.length}`);
+  assert.ok(pp.includes("split:") && pp.includes("[fav]") && pp.includes("[dislike]"), "preference tags appear inline");
+
+  // applyPick blocks spine-unsafe swaps, allows ballWarmup when behind on ball days, and stays <= cap
+  const picked = rules.applyPick({
+    pick: "lift_a", title: "Lift A tweaked", why: "Testing.", ballWarmup: true,
+    swaps: [{ replace: "csrow", with: "trap" }, { replace: "incline", with: "legpress", dose: "3 × 10" }],
+    doseEdits: [{ id: "split", dose: "3 × 9 per side" }],
+    drop: ["wipe"],
+    add: [{ id: "pallof", dose: "2 × 10 per side" }],
+  }, { ...fullReq, time: "60 min", place: "Full YMCA", day: "Monday", log: [] }, cands);
+  const allIds = picked.plan.blocks.flatMap(b => b.items.map(i => i[0]));
+  assert.ok(!allIds.includes("trap"), "spine-unsafe swap blocked");
+  assert.ok(allIds.includes("csrow"), "original kept when swap rejected");
+  assert.ok(allIds.includes("legpress") && !allIds.includes("incline"), "valid swap applied");
+  assert.ok(!allIds.includes("wipe"), "drop applied");
+  assert.equal(picked.plan.blocks[0].k, "w", "ball warm-up prepended");
+  assert.ok(picked.plan.blocks.reduce((a, b) => a + b.min, 0) <= 60, "total minutes <= cap");
+  assert.ok(!picked.over && !picked.thin);
+});
+
+await check("8 Exercise preferences", () => {
+  T.setPref("split", 2);
+  T.setPrefNote("split", "love starting with this <b>move</b>");
+  T.setPref("csrow", -1);
+  T.setPrefNote("csrow", "feels boring lately");
+  T.setPref("bench", -2);
+  assert.equal(JSON.parse(store.pb1).prefs.split.r, 2);
+  assert.equal(JSON.parse(store.pb1).prefs.split.n, "love starting with this bmove/b");
+  assert.equal(T.combine({ log: st.log }, JSON.parse(store.pb1)).prefs.csrow.r, -1);
+  assert.equal(T.coachRequest().prefs.bench.r, -2);
+
+  const gNorm = rules.computeSignals(req2({ energy: "Normal", prefs: st.prefs }));
+  assert.equal(gNorm.preferences.favorites[0].id, "split");
+  assert.equal(gNorm.preferences.dislikes[0].note, "feels boring lately");
+  assert.equal(gNorm.preferences.strongDislikes[0].id, "bench");
+  assert.equal(gNorm.preferences.maxDislikedToday, 2);
+  assert.equal(rules.computeSignals(req2({ energy: "Low", prefs: st.prefs })).preferences.maxDislikedToday, 1);
+  assert.equal(rules.computeSignals(req2({ energy: "High", prefs: st.prefs })).preferences.maxDislikedToday, 3);
+  assert.equal(rules.computeSignals(req2({ energy: "High", biometrics: { flag: "low_sleep" }, prefs: st.prefs })).preferences.maxDislikedToday, 1);
+
+  T.setPref("bench", -2); // toggle off
+  assert.ok(!("bench" in (st.prefs || {})), "toggling rating off removes empty entry");
+  T.setPref("split", 2); T.setPrefNote("split", ""); T.setPref("csrow", -1); T.setPrefNote("csrow", "");
+  assert.ok(!("split" in (st.prefs || {})) && !("csrow" in (st.prefs || {})));
+});
+
+await check("9 Google Health v4 parser", async () => {
+  const ghMod = await import("./supabase/functions/_shared/google-health.mjs");
+  const urls = ghMod.buildHealthUrls("2026-12-29");
+  assert.ok(urls.sleep.includes("/dataTypes/sleep/dataPoints:reconcile"));
+  assert.ok(decodeURIComponent(urls.sleep).includes('sleep.interval.civil_end_time >= "2026-12-22" AND sleep.interval.civil_end_time < "2026-12-30"'));
+  assert.ok(urls.hrv.includes("/dataTypes/daily-heart-rate-variability/dataPoints"));
+  assert.ok(decodeURIComponent(urls.rhr).includes("daily_resting_heart_rate.date >="));
+
+  const s = ghMod.summarizeHealth({
+    today: "2026-12-29",
+    sleepJson: { dataPoints: [
+      { sleep: { metadata: { mainSleep: true }, interval: { civilEndTime: "2026-12-29T07:00:00" }, minutesAsleep: "360", sleepSummary: { stageSummaries: [{ type: "DEEP", minutes: "55" }, { type: "REM", minutes: "80" }] } } },
+      { sleep: { metadata: { mainSleep: true }, interval: { civilEndTime: "2026-12-28T07:00:00" }, minutesAsleep: "460" } },
+      { sleep: { metadata: { mainSleep: false }, interval: { civilEndTime: "2026-12-28T15:00:00" }, minutesAsleep: "30" } },
+    ] },
+    hrvJson: { dataPoints: [
+      { dailyHeartRateVariability: { date: { year: 2026, month: 12, day: 29 }, averageHeartRateVariabilityMilliseconds: 32 } },
+      { dailyHeartRateVariability: { date: { year: 2026, month: 12, day: 28 }, averageHeartRateVariabilityMilliseconds: 45 } },
+      { dailyHeartRateVariability: { date: { year: 2026, month: 12, day: 27 }, averageHeartRateVariabilityMilliseconds: 46 } },
+    ] },
+    rhrJson: { dataPoints: [
+      { dailyRestingHeartRate: { date: { year: 2026, month: 12, day: 29 }, beatsPerMinute: "66" } },
+      { dailyRestingHeartRate: { date: { year: 2026, month: 12, day: 28 }, beatsPerMinute: "59" } },
+      { dailyRestingHeartRate: { date: { year: 2026, month: 12, day: 27 }, beatsPerMinute: "60" } },
+    ] },
+  });
+  assert.equal(s.lastNightSleepHrs, 6);
+  assert.equal(s.lastNightDeepMin, 55);
+  assert.equal(s.lastNightRemMin, 80);
+  assert.equal(s.counts.sleep, 2, "nap excluded");
+  assert.equal(s.latestHrvMs, 32);
+  assert.equal(s.latestRhrBpm, 66);
+  assert.ok(s.flag.includes("low_sleep") && s.flag.includes("low_hrv") && s.flag.includes("high_rhr"));
+  assert.equal(ghMod.summarizeHealth({ sleepJson: {}, hrvJson: {}, rhrJson: {} }), null);
+});
+
+await check("10 Coach error messages", async () => {
+  ctx.navigator.onLine = true;
+  ctx.fetch = async () => { const e = new Error("timeout"); e.name = "TimeoutError"; throw e };
+  await T.coachBuild();
+  assert.match(T.coach.msg, /took too long/i);
+
+  ctx.fetch = async () => { throw new TypeError("Failed to fetch") };
+  await T.coachBuild();
+  assert.match(T.coach.msg, /Connection dropped/i);
+
+  ctx.navigator.onLine = false;
+  await T.coachBuild();
+  assert.match(T.coach.msg, /Offline/i);
+  ctx.navigator.onLine = true;
 });
 
 globalThis.fetch = realFetch;
