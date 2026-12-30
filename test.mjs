@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,D,S,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -140,16 +140,18 @@ await check("1 spine filter", () => {
   assert.ok(!r.plan.blocks[0].items.some(i => i[0] === "bstance"), "a heavy dose never gets through");
 });
 
-await check("2 ball warm-up before lifting", () => {
+await check("2 strict separation: no ball warm-up on lift days", () => {
   const warm = block([{ id: "threes", dose: "6 min" }, { id: "b_mikan", dose: "6 min" }], 12, "w");
   const lifts = block([lift("split"), lift("csrow"), lift("bench")], 30);
   const ids = (r, o) => toPlan(r, req2({ time: "60 min", ...o })).plan.blocks.flatMap(b => b.items.map(i => i[0]));
-  assert.deepEqual(ids(answer([warm, lifts])), ["threes", "b_mikan", "split", "csrow", "bench"]);
-  for (const o of [{ time: "45 min" }, { place: "Weights only" }, { day: "Saturday" }]) assert.ok(!ids(answer([warm, lifts]), o).includes("threes"), JSON.stringify(o));
-  assert.ok(!ids(answer([lifts, warm])).includes("threes"), "after lifting is not a warm-up");
-  assert.ok(!ids(answer([block(warm.items, 25, "b"), lifts])).includes("threes"), "a long ball block is a full session");
-  const two = [{ date: "2026-12-26", done: ["Slot and wing threes", "Regular + reverse Mikan"] }, { date: "2026-12-23", done: ["Live 1v1 / pickup"] }];
-  assert.ok(!ids(answer([warm, lifts]), { log: two }).includes("threes"), "ball target already met");
+  for (const o of [{}, { time: "45 min" }, { place: "Weights only" }, { day: "Saturday" }]) {
+    const out = ids(answer([warm, lifts]), o);
+    assert.ok(!out.includes("threes") && !out.includes("b_mikan"), "no court items allowed alongside lifts: " + JSON.stringify(o));
+    assert.ok(out.includes("split"), "lifts preserved");
+  }
+  const ballMain = block([{ id: "threes", dose: "10 min" }, { id: "b_mikan", dose: "10 min" }, { id: "live", dose: "15 min" }], 35, "b");
+  const withLegs = ids(answer([ballMain, block([lift("bstance"), lift("split")], 15, "l")]), { time: "60 min" });
+  assert.ok(!withLegs.includes("bstance") && !withLegs.includes("split"), "no leg lifts allowed alongside basketball");
 });
 
 await check("3 computeSignals", () => {
@@ -242,22 +244,34 @@ await check("7 Pick & Tweak", () => {
   assert.ok(pp.length < 8000, `pickPrompt too large: ${pp.length}`);
   assert.ok(pp.includes("split:") && pp.includes("[fav]") && pp.includes("[dislike]"), "preference tags appear inline");
 
-  // applyPick blocks spine-unsafe swaps, allows ballWarmup when behind on ball days, and stays <= cap
+  // applyPick blocks spine-unsafe swaps, ignores legacy ballWarmup, blocks legs on ball days, and preserves why up to 520 chars
+  const longWhy = "Tier 3 balance drives today's pick because you have 2 lift days and 0 ball days in 7 days. " + "Every signal is green and balanced. ".repeat(9) + "Final sentence stays intact.";
   const picked = rules.applyPick({
-    pick: "lift_a", title: "Lift A tweaked", why: "Testing.", ballWarmup: true,
-    swaps: [{ replace: "csrow", with: "trap" }, { replace: "incline", with: "legpress", dose: "3 × 10" }],
+    pick: "lift_a", title: "Lift A tweaked", why: longWhy, ballWarmup: true,
+    swaps: [{ replace: "csrow", with: "trap" }, { replace: "incline", with: "legpress", dose: "3 × 10" }, { replace: "hamseat", with: "b_mikan" }],
     doseEdits: [{ id: "split", dose: "3 × 9 per side" }],
     drop: ["wipe"],
-    add: [{ id: "pallof", dose: "2 × 10 per side" }],
+    add: [{ id: "pallof", dose: "2 × 10 per side" }, { id: "threes", dose: "10 min" }],
   }, { ...fullReq, time: "60 min", place: "Full YMCA", day: "Monday", log: [] }, cands);
   const allIds = picked.plan.blocks.flatMap(b => b.items.map(i => i[0]));
   assert.ok(!allIds.includes("trap"), "spine-unsafe swap blocked");
   assert.ok(allIds.includes("csrow"), "original kept when swap rejected");
   assert.ok(allIds.includes("legpress") && !allIds.includes("incline"), "valid swap applied");
+  assert.ok(!allIds.includes("b_mikan") && !allIds.includes("threes"), "no basketball items ever added to lift day");
   assert.ok(!allIds.includes("wipe"), "drop applied");
-  assert.equal(picked.plan.blocks[0].k, "w", "ball warm-up prepended");
+  assert.notEqual(picked.plan.blocks[0].t, "Easy court warm-up", "no ball warm-up prepended");
   assert.ok(picked.plan.blocks.reduce((a, b) => a + b.min, 0) <= 60, "total minutes <= cap");
+  assert.ok(picked.plan.why.length > 320 && picked.plan.why.endsWith("."), "why does not truncate mid-word at 320 chars");
   assert.ok(!picked.over && !picked.thin);
+
+  // Basketball candidate blocks any leg/lift/jump swaps or additions
+  const ballPick = rules.applyPick({
+    pick: "ball_a", title: "Ball A tweaked", why: "Court balance.",
+    swaps: [{ replace: "b_mikan", with: "split" }, { replace: "h_swivel", with: "bstance" }],
+    add: [{ id: "thrust", dose: "3 × 10" }, { id: "boxjump", dose: "4 × 5" }],
+  }, { ...fullReq, time: "90 min", place: "Full YMCA", day: "Wednesday", log: [] }, cands);
+  const ballIds = ballPick.plan.blocks.flatMap(b => b.items.map(i => i[0]));
+  for (const leg of ["split", "bstance", "thrust", "boxjump"]) assert.ok(!ballIds.includes(leg), `${leg} blocked on ball day`);
 });
 
 await check("8 Exercise preferences", () => {
@@ -423,8 +437,41 @@ await check("13 Cooldown always after Hips + core", () => {
   st.day["2026-12-29"] = neck;
   T.setSel(2); T.setView("log");
   const lm = T.logMain();
-  assert.ok(lm.indexOf('id="bh"') < lm.indexOf("<h2>Cooldown walk"), "Tuesday Coach plan: Hips + core before Cooldown walk");
+  assert.ok(lm.indexOf('id="bh"') > 0 && lm.indexOf('id="bh"') < lm.indexOf("<h2>Cooldown walk"), "Tuesday Coach plan: Hips + core before Cooldown walk");
   delete st.day["2026-12-29"];
+});
+
+await check("14 UI leg/ball separation, mute toggle & QA polish", () => {
+  // Monday normally has Lift A; overriding Monday with Ball A must hide leg hip thrust / B-stance RDL
+  const thrust = T.HIPS.find(it => it[0] === "thrust"), bstance = T.HIPS.find(it => it[0] === "bstance");
+  assert.ok(T.hipDay(thrust, 1) && T.hipDay(bstance, 1), "Lift A weekday shows hip thrust and B-stance RDL");
+  st.day = st.day || {};
+  st.day["2026-12-28"] = T.S0[3]; // override Mon with Ball A
+  assert.ok(!T.hipDay(thrust, 1) && !T.hipDay(bstance, 1), "Coach Basketball override hides leg lifts from Hips + core");
+  delete st.day["2026-12-28"];
+
+  // Ball B cleanup and Wed court label
+  assert.ok(!T.S0[0].blocks.some(b => b.k === "l"), "Ball B has zero lift-kind blocks");
+  assert.ok(!/late legs/i.test(JSON.stringify(T.S0[0])), "Ball B removes Late legs label");
+  assert.equal(T.S0[3].court, "Gym A or B", "Wed Ball A specifies court");
+
+  // App-wide mute toggle persists in pb1 and silences Web Audio oscillators
+  let oscCalls = 0;
+  T.setAc({ currentTime: 0, destination: {}, createOscillator: () => { oscCalls++; return { frequency: {}, type: "", connect: () => ({ connect: () => {} }), start() {}, stop() {} } }, createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: () => ({}) }) });
+  T.toggleMute();
+  assert.equal(JSON.parse(store.pb1).mute, true, "mute persists in pb1");
+  T.cue("go");
+  assert.equal(oscCalls, 0, "muted cue creates zero oscillators");
+  T.toggleMute();
+  assert.equal(JSON.parse(store.pb1).mute, false, "unmute persists in pb1");
+  T.cue("go");
+  assert.ok(oscCalls > 0, "unmuted cue plays oscillators");
+
+  // ★ 20-min only toggle updates card duration copy
+  st.so = true;
+  const wm = T.workoutMain();
+  assert.ok(wm.includes("~20 min · ★ only"), "20-min filter updates card duration");
+  st.so = false;
 });
 
 globalThis.fetch = realFetch;

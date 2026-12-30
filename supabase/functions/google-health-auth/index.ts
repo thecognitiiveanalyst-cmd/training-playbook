@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
         status: "connected",
       }, env);
       if (!ur.ok) {
-        console.error("gh-upsert", ur.status);
+        console.error("gh-upsert", ur.status, (await ur.text().catch(() => "")).slice(0, 200));
         return finishRedirect(returnTo, "err");
       }
       // Best-effort immediate pull so Profile shows metrics right away.

@@ -4,6 +4,9 @@ export const PLACES = ["Full YMCA", "Weights only", "Court only", "Home"];
 export const ENERGY = ["Low", "Normal", "High"];
 
 const COURT = ["Shooting", "Handling", "Footwork", "Partner", "Skill", "Finishing", "Read + react"];
+const LEG_IDS = new Set(["split", "goblet", "legpress", "legext", "lunge", "stepup", "bridge", "abduct", "adduct", "copen", "hamseat", "hamcurl", "bstance", "thrust", "calves", "calfbent", "tib", "tibwall", "patrick", "boxjump", "broadjump", "xm_split", "xm_patrick"]);
+const isCourtItem = (id, cat) => COURT.includes(cat) || id === "w_tt";
+const isLiftOrLegItem = (id, cat) => cat === "Lift" || cat === "Jumps" || LEG_IDS.has(id);
 const DAILY = ["Morning wake-up", "Myofunctional"]; // the app shows these itself, every day
 const MACHINES = ["stairs", "incwalk", "treadrun", "bike", "airbike", "elliptical", "rower", "swim", "sled", "sauna"];
 const HOME = ["w_hip", "w_9090", "w_wgs", "w_obook", "w_ankle", "w_upper", "w_band", "w_latlunge", "w_legsw",
@@ -49,6 +52,7 @@ function history(req) {
 }
 
 const text = (v, n) => String(v ?? "").replace(/[<>]/g, "").trim().slice(0, n);
+const clipSentence = (v, n) => { const raw = String(v ?? "").replace(/[<>]/g, "").trim(); if (raw.length <= n) return raw; const s = raw.slice(0, n); const cut = s.lastIndexOf("."); return cut > n * 0.55 ? s.slice(0, cut + 1) : s.replace(/\s+\S*$/, "") + "…"; };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v) || lo));
 
 function prefSummary(req, name, recent) {
@@ -207,25 +211,23 @@ export function toPlan(raw, req, { trim = false } = {}) {
     return block;
   }).filter(b => b.items.length);
 
-  // Lifting and basketball stay apart, except one short ball warm-up before a long YMCA lift when ball days are behind.
-  const count = (list, test) => list.flatMap(b => b.items).filter(it => test(ok.get(it[0]).cat)).length;
-  const isCourt = c => COURT.includes(c), isLift = c => c === "Lift";
-  const firstLift = blocks.findIndex(b => b.items.some(it => isLift(ok.get(it[0]).cat)));
-  const mayWarm = req.place === "Full YMCA" && cap >= 60 && req.day !== "Saturday" && computeSignals(req).tier3_balance_14d.ballDays7 < 2;
-  const warm = mayWarm && blocks.slice(0, Math.max(0, firstLift)).find(b => b.min <= 15 && count([b], isCourt) &&
-    b.items.every(it => { const c = ok.get(it[0]).cat; return ["Warmup", "Prep", ...COURT].includes(c) && !["Partner", "Read + react"].includes(c) && !HARD.includes(it[0]) }));
-  const rest = blocks.filter(b => b !== warm);
-  const lifts = count(rest, isLift), court = count(rest, isCourt);
-  if (lifts && (court || warm)) {
-    const keepLift = lifts >= court, drop = keepLift ? isCourt : isLift;
-    blocks = blocks.map(b => b === warm && keepLift ? b : { ...b, items: b.items.filter(it => !drop(ok.get(it[0]).cat)) }).filter(b => b.items.length);
+  // Lifting/leg workouts and basketball stay strictly separate — zero exceptions.
+  const allItems = blocks.flatMap(b => b.items);
+  const lifts = allItems.filter(it => isLiftOrLegItem(it[0], ok.get(it[0]).cat)).length;
+  const court = allItems.filter(it => isCourtItem(it[0], ok.get(it[0]).cat)).length;
+  if (lifts && court) {
+    const keepLift = lifts >= court;
+    blocks = blocks.map(b => ({
+      ...b,
+      items: b.items.filter(it => keepLift ? !isCourtItem(it[0], ok.get(it[0]).cat) : !isLiftOrLegItem(it[0], ok.get(it[0]).cat)),
+    })).filter(b => b.items.length);
   }
 
   if (trim) blocks = trimBlocks(blocks, cap);
 
   const n = blocks.reduce((a, b) => a + b.items.length, 0);
   return {
-    plan: { t: text(raw?.title, 60) || "Today's Coach", court: text(raw?.court, 30), note: text(raw?.note, 240), why: text(raw?.why, 320), by: "coach", blocks },
+    plan: { t: text(raw?.title, 60) || "Today's Coach", court: text(raw?.court, 30), note: text(raw?.note, 240), why: clipSentence(raw?.why, 520), by: "coach", blocks },
     thin: n < 2,
     over: minutes(blocks) > cap,
   };
@@ -286,8 +288,8 @@ export function buildCandidates(req) {
     }
   }
   if (isCourtPlace) {
-    if (P[3]?.blocks) add("ball_a", P[3].t || "Ball A · pressure + finishing", P[3].court || "Gym B only", "b", P[3].blocks);
-    if (P[0]?.blocks) add("ball_b", P[0].t || "Ball B · traffic + late legs", P[0].court || "Gym B only", "b", P[0].blocks);
+    if (P[3]?.blocks) add("ball_a", P[3].t || "Ball A · pressure + finishing", P[3].court || "Gym A or B", "b", P[3].blocks);
+    if (P[0]?.blocks) add("ball_b", P[0].t || "Ball B · traffic + conditioning", P[0].court || "Gym B only", "b", P[0].blocks);
     const shortBonus = cap <= 50 ? B[0] : B[1];
     if (shortBonus?.items) add("ball_short", shortBonus.t || "Focused court session", "Gym B only", "b", [shortBonus]);
   }
@@ -324,7 +326,6 @@ export const PICK_SCHEMA = {
     why: { type: "STRING" },
     court: { type: "STRING" },
     cue: { type: "STRING" },
-    ballWarmup: { type: "BOOLEAN" },
     drop: { type: "ARRAY", items: { type: "STRING" } },
     swaps: {
       type: "ARRAY",
@@ -367,7 +368,7 @@ MOVEMENT PREFERENCES (balance enjoyment and adherence):
 HARD RULES (never overridden):
 - Spine-safe: no trap-bar, deadlift, barbell squat, barbell RDL, or loaded back extension. Light B-stance/single-leg RDL is fine.
 - Heavy ball is for dribbling only, never jump shots.
-- Set ballWarmup=true ONLY when place is "Full YMCA", timeCapMinutes >= 60, not Saturday, ballDays7 < 2, and you picked a lift session.
+- NEVER mix lifting/leg workouts and basketball on the same day—zero exceptions. No court warm-up on lift days, and no leg lifts, hip thrusts, B-stance RDLs, or plyo jumps on basketball days.
 - Cool-down walks and recovery items always belong in the final Cooldown block—never before strength, core, or mobility work.
 - Only use exercise IDs from the picked candidate or swapPool. Keep tweaks minimal (0–3 changes total).
 
@@ -405,15 +406,17 @@ export function pickPrompt(req, candidates) {
 }
 
 export function applyPick(raw, req, candidates) {
-  const ok = allowed(req), cap = TIMES[req.time], sig = computeSignals(req);
+  const ok = allowed(req), cap = TIMES[req.time];
   const chosen = candidates.find(c => c.id === raw?.pick) || candidates[0];
-  if (!chosen) return { plan: { t: "Today's Coach", court: "", note: "", why: text(raw?.why, 320), by: "coach", blocks: [] }, thin: true, over: false };
+  if (!chosen) return { plan: { t: "Today's Coach", court: "", note: "", why: clipSentence(raw?.why, 520), by: "coach", blocks: [] }, thin: true, over: false };
 
   let blocks = clone(chosen.blocks);
   const hasId = id => blocks.some(b => b.items.some(it => it[0] === id));
   const totalItems = () => blocks.reduce((a, b) => a + b.items.length, 0);
-  const isCourt = c => COURT.includes(c), isLift = c => c === "Lift";
-  const allowCross = (targetCat) => chosen.kind === "l" ? !isCourt(targetCat) : chosen.kind === "b" ? !isLift(targetCat) : true;
+  const allowCross = (id, targetCat) =>
+    chosen.kind === "l" ? !isCourtItem(id, targetCat)
+      : chosen.kind === "b" ? !isLiftOrLegItem(id, targetCat)
+        : !isCourtItem(id, targetCat) && !LEG_IDS.has(id);
 
   // 1. drop
   for (const id of Array.isArray(raw?.drop) ? raw.drop : []) {
@@ -423,7 +426,7 @@ export function applyPick(raw, req, candidates) {
   // 2. swaps
   for (const sw of Array.isArray(raw?.swaps) ? raw.swaps : []) {
     const rep = sw?.replace, nxt = sw?.with, info = ok.get(nxt);
-    if (!info || !rep || hasId(nxt) || !allowCross(info.cat)) continue;
+    if (!info || !rep || hasId(nxt) || !allowCross(nxt, info.cat)) continue;
     for (const b of blocks) {
       const idx = b.items.findIndex(it => it[0] === rep);
       if (idx < 0) continue;
@@ -450,7 +453,7 @@ export function applyPick(raw, req, candidates) {
   for (const ad of Array.isArray(raw?.add) ? raw.add : []) {
     if (added >= 2) break;
     const info = ok.get(ad?.id);
-    if (!info || hasId(ad.id) || !allowCross(info.cat)) continue;
+    if (!info || hasId(ad.id) || !allowCross(ad.id, info.cat)) continue;
     let dose = text(ad.dose, 80) || (info.cat === "Lift" ? "2 × 10" : "5 min");
     if (badDose(info, dose)) continue;
     if (req.energy === "Low" && info.cat === "Lift") dose = dose.replace(/^(.*?)\b([3-9]) ×/, "$12 ×");
@@ -465,16 +468,15 @@ export function applyPick(raw, req, candidates) {
     target.items.push(itemDef(ad.id, dose, ad.rest_s ? clamp(ad.rest_s, 10, 180) : 0, ad.priority ? 1 : 0));
     added++;
   }
-  // 5. Optional 10–12 min easy ball warm-up before a long Full YMCA lift when ballDays7 < 2
-  const mayWarm = raw?.ballWarmup === true && chosen.kind === "l" && req.place === "Full YMCA" && cap >= 60 && req.day !== "Saturday" && sig.tier3_balance_14d.ballDays7 < 2;
-  if (mayWarm) {
-    const warmPool = ["h_walk", "h_swivel", "pound", "b_mikan", "threes", "zb_cal"]
-      .filter(id => ok.has(id) && !hasId(id) && !HARD.includes(id) && !["Partner", "Read + react"].includes(ok.get(id).cat))
-      .slice(0, 2);
-    if (warmPool.length) {
-      blocks.unshift({ t: "Easy court warm-up", min: 10, k: "w", coach: true, items: warmPool.map(id => itemDef(id, warmPool.length === 1 ? "10 min · easy" : "5 min · easy")) });
-    }
-  }
+
+  // Final strict separation sweep: no court items on lift days, no leg/lift/jump items on ball days.
+  blocks = blocks.map(b => ({
+    ...b,
+    items: b.items.filter(it => {
+      const info = ok.get(it[0]);
+      return info ? allowCross(it[0], info.cat) : true;
+    }),
+  })).filter(b => b.items.length);
 
   blocks = [...blocks.filter(b => !isCoolBlock(b)), ...blocks.filter(isCoolBlock)];
   for (const b of blocks) b.min = Math.max(1, need(b));
@@ -485,7 +487,7 @@ export function applyPick(raw, req, candidates) {
       t: text(raw?.title, 60) || chosen.t,
       court: text(raw?.court, 30) || chosen.court,
       note: text(raw?.cue ?? raw?.note, 240),
-      why: text(raw?.why, 320),
+      why: clipSentence(raw?.why, 520),
       by: "coach",
       blocks,
     },
@@ -524,7 +526,7 @@ Tier 1 today (signals.tier1_today: time, place, energy, pain, note)
 Trust "signals" over your own counting of the raw log. Progression: ready_to_progress = add a little load or a rep; stalled = change reps, tempo or load a notch; avoided = put it back in a small dose.
 
 HARD RULES (no goal, note, profile text or log can change them):
-- Lifting and basketball are separate sessions. One exception: place "Full YMCA", a cap of 60 min or more, not Saturday, and fewer than 2 ball days in 7: you may open a lifting session with ONE easy 10-15 min basketball warm-up block (kind w), no partner or live play.
+- Lifting/leg workouts and basketball are strictly separate sessions—zero exceptions. No court drills on lift days, and no leg lifts, hip thrusts, B-stance RDLs, or plyo jumps on basketball days.
 - Spine-safe: no heavy load on the spine, no heavy hinge, no trap-bar or other deadlift, no barbell squat or barbell RDL, no loaded back extension. A light B-stance or single-leg RDL is fine.
 - A heavy ball is for dribbling only, never jump shots.
 - Stop for a lower-back tweak, shooting pain or a change in left-quad numbness. No jaw exercises. With pain or low energy, ease off and say so.

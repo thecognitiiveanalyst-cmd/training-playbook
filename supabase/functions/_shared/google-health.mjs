@@ -195,19 +195,21 @@ export async function getBiometrics(userId, env, { force = false, today = null, 
     const day = today || new Date().toISOString().slice(0, 10);
     const urls = buildHealthUrls(day);
     const auth = { Authorization: `Bearer ${accessToken}`, Accept: "application/json" };
-    const grab = async (url) => {
+    const grab = async (url, label) => {
       try {
         const r = await fetchImpl(url, { headers: auth, signal: AbortSignal.timeout(8_000) });
         if (!r.ok) {
+          console.error("gh-api", label, r.status);
           if (r.status === 401) return { __unauth: true };
           return null;
         }
         return await r.json();
-      } catch {
+      } catch (e) {
+        console.error("gh-api", label, String(e).slice(0, 120));
         return null;
       }
     };
-    const [sleepJson, hrvJson, rhrJson] = await Promise.all([grab(urls.sleep), grab(urls.hrv), grab(urls.rhr)]);
+    const [sleepJson, hrvJson, rhrJson] = await Promise.all([grab(urls.sleep, "sleep"), grab(urls.hrv, "hrv"), grab(urls.rhr, "rhr")]);
     if (sleepJson?.__unauth || hrvJson?.__unauth || rhrJson?.__unauth) {
       await patchIntegration(userId, { status: "expired", access_token: null, expires_at: null }, env, fetchImpl);
       return { status: "expired", biometrics: null, cachedAt: row.cached_at ?? null };

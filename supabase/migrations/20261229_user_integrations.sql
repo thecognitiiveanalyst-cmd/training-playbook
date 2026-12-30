@@ -12,3 +12,5 @@ create table if not exists public.user_integrations (
   primary key (user_id, provider)
 );
 alter table public.user_integrations enable row level security;
+revoke all on table public.user_integrations from public, anon, authenticated;
+grant all on table public.user_integrations to service_role;
