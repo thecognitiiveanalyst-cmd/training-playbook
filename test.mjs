@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,S,sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,D,S,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -336,6 +336,95 @@ await check("10 Coach error messages", async () => {
   await T.coachBuild();
   assert.match(T.coach.msg, /Offline/i);
   ctx.navigator.onLine = true;
+});
+
+await check("11 Myofunctional removed cleanly", () => {
+  assert.equal(Object.keys(T.D).filter(id => id.startsWith("myo_")).length, 0, "no myo_ entries in D");
+  assert.equal(Object.values(T.D).filter(v => /myofunctional/i.test(v.c)).length, 0, "no Myofunctional category");
+  const wm = T.workoutMain();
+  assert.ok(wm.includes("Every day (2)"), "Every day shows 2 items");
+  assert.ok(!/myofunctional/i.test(wm), "no Myofunctional in workoutMain");
+  T.setSel(2); T.setView("log");
+  const lm = T.logMain();
+  assert.ok(!/myofunctional/i.test(lm), "no Myofunctional in logMain");
+  st.done["2026-12-20:m:myo_bowl"] = true;
+  assert.equal(dayDone("2026-12-20"), false, "legacy :m: checkmark does not count as a gym day");
+  delete st.done["2026-12-20:m:myo_bowl"];
+});
+
+await check("12 Multi-set & single-target rows", () => {
+  // Multi-set timed / reps / breath items
+  assert.deepEqual(plain(T.spec("rkc", "3 × 20–30 s")), { mode: "sets", n: 3, each: "20–30 s" });
+  assert.deepEqual(plain(T.spec("carry", "3 × 30 s per side")), { mode: "sets", n: 3, each: "30 s per side" });
+  assert.deepEqual(plain(T.spec("hang", "2 × 30–45 s")), { mode: "sets", n: 2, each: "30–45 s" });
+  assert.deepEqual(plain(T.spec("couch", "2 × 45–60 s per side")), { mode: "sets", n: 2, each: "45–60 s per side" });
+  assert.deepEqual(plain(T.spec("hip9090", "2–3 × 5 breaths")), { mode: "sets", n: 2, each: "5 breaths" });
+  assert.deepEqual(plain(T.spec("wallslide", "2 × 8")), { mode: "sets", n: 2, each: "8 reps" });
+
+  // Multi-set weighted items (including Hips + core weighted moves and Neck)
+  assert.equal(T.spec("deadbug", "3 × 6–8 per side").mode, "weight");
+  assert.equal(T.spec("thrust", "3 × 8–12, 2 s hold").mode, "weight");
+  assert.equal(T.spec("bstance", "3 × 8–10 per side").mode, "weight");
+  assert.equal(T.spec("n_ext", "A · 2 × 15–20").mode, "weight");
+
+  // Single-target items
+  for (const [id, dose] of [["cool", "5 min"], ["habreath", "5 breaths"], ["w_band", "8 + 1 × 10"], ["retreat", "6 min · 40s on / 20s off × 6"]]) {
+    assert.equal(T.spec(id, dose), null, `${id} should be single-target`);
+  }
+
+  // Rendered RKC plank HTML has 3 checkboxes and per-set target (not "3 × 20–30 s" inside a row)
+  const rkcHtml = T.exHTML(["rkc", "3 × 20–30 s"], "2026-12-29", "h");
+  assert.equal((rkcHtml.match(/data-ck="2026-12-29:h:rkc\|/g) || []).length, 3, "3 set checkboxes for RKC plank");
+  assert.ok(!rkcHtml.includes("<span>3 × 20–30 s</span>"), "row target must not repeat 3 ×");
+  assert.equal((rkcHtml.match(/<span>20–30 s<\/span>/g) || []).length, 3, "each row shows 20–30 s");
+
+  // Single-target HTML uses tg1 with no bogus Set 1 column
+  const coolHtml = T.exHTML(["cool", "5 min"], "2026-12-30", "4");
+  assert.ok(coolHtml.includes("grid tg1"), "single-target uses tg1");
+  assert.ok(!coolHtml.includes("<span>Set</span>") && !coolHtml.includes('<span class="sn">1</span>'), "no Set 1 header/cell");
+
+  // Ticking RKC plank sets updates done accurately and never marks a rest day as a gym day
+  const rk = "2026-12-26:h:rkc";
+  tickSet(rk, 0);
+  assert.ok(!st.done[rk], "1/3 sets does not complete RKC plank");
+  assert.equal(dayDone("2026-12-26"), false, "partial Hips + core log does not count as gym day");
+  tickSet(rk, 1); tickSet(rk, 2);
+  assert.ok(st.done[rk], "3/3 sets completes RKC plank");
+  assert.equal(dayDone("2026-12-26"), false, "full Hips + core log still does not count as gym day");
+  delete st.done[rk]; delete st.log["2026-12-26"];
+});
+
+await check("13 Cooldown always after Hips + core", () => {
+  // Wed Ball A (Cooldown), Sun Ball B (Cooldown), Mon Lift A (Buffer), Sat/Fri Lift B (Buffer)
+  for (const [dw, tail] of [[3, "Cooldown"], [0, "Cooldown"], [1, "Buffer"], [6, "Buffer"]]) {
+    T.setSel(dw); T.setView("log");
+    const lm = T.logMain();
+    const hIdx = lm.indexOf('id="bh"');
+    const cIdx = lm.indexOf(`<h2>${tail}`);
+    assert.ok(hIdx > 0 && cIdx > 0 && hIdx < cIdx, `day ${dw}: Hips + core (${hIdx}) must come before ${tail} (${cIdx})`);
+  }
+
+  // Coach home_neck_mob splits walk into trailing Cooldown walk block
+  const fullReq = JSON.parse(JSON.stringify(T.coachRequest()));
+  const homeCands = rules.buildCandidates({ ...fullReq, time: "60 min", place: "Home", energy: "Normal" });
+  const neck = homeCands.find(c => c.id === "home_neck_mob");
+  assert.ok(neck, "home_neck_mob candidate exists");
+  assert.equal(neck.blocks[neck.blocks.length - 1].t, "Cooldown walk", "walk sits in final Cooldown walk block");
+  assert.ok(neck.blocks[neck.blocks.length - 1].items.some(it => it[0] === "walk"));
+
+  // applyPick adding "cool" places it in the trailing Cooldown block
+  const ymcaCands = rules.buildCandidates({ ...fullReq, time: "60 min", place: "Full YMCA", energy: "Normal" });
+  const picked = rules.applyPick({ pick: "lift_a", title: "Lift A + cool", why: "Test.", add: [{ id: "cool", dose: "5 min" }] }, { ...fullReq, time: "60 min", place: "Full YMCA" }, ymcaCands);
+  const lastBlk = picked.plan.blocks[picked.plan.blocks.length - 1];
+  assert.ok(/cool|buffer|walk/i.test(lastBlk.t) && lastBlk.items.some(it => it[0] === "cool"), "added cool sits in final cooldown block");
+
+  // Render Tuesday with home_neck_mob override: Hips + core appears before Cooldown walk
+  st.day = st.day || {};
+  st.day["2026-12-29"] = neck;
+  T.setSel(2); T.setView("log");
+  const lm = T.logMain();
+  assert.ok(lm.indexOf('id="bh"') < lm.indexOf("<h2>Cooldown walk"), "Tuesday Coach plan: Hips + core before Cooldown walk");
+  delete st.day["2026-12-29"];
 });
 
 globalThis.fetch = realFetch;

@@ -119,10 +119,12 @@ main>.sec:first-child{margin-top:8px}
 .hint .up{color:var(--green);font-weight:700}
 .grid{display:grid;grid-template-columns:36px minmax(0,1fr) 62px 54px 44px;align-items:center;column-gap:6px}
 .grid.tg{grid-template-columns:36px minmax(0,1fr) 44px}
+.grid.tg1{grid-template-columns:minmax(0,1fr) 44px}
 .gh{color:var(--sub);font-size:12px;font-weight:500;text-transform:uppercase;min-height:28px;margin-top:4px}
 .gh span:nth-child(n+2),.prev{text-align:center}
 .gh span:last-child{text-align:right;padding-right:15px}
 .gh.tg span:nth-child(2){text-align:left}
+.gh.tg1 span:first-child{text-align:left}
 .set{margin:0 -16px;padding:2px 16px;min-height:44px}
 .set:nth-child(even){background:var(--zebra)}
 .set.on{background:var(--done)}
@@ -439,13 +441,6 @@ rkc:{n:"RKC plank",c:"Hips + core",s:["Forearm plank, fists close together.","Sq
 deadbug:{n:"Weighted or banded dead bug",c:"Hips + core",s:["On your back, arms up holding a light weight or a band, knees over hips.","Press your lower back into the floor and keep it there the whole set.","Reach one leg out long and straight, bring it back. If your back lifts, shorten the reach.","Breathe out as the leg reaches. On the inhale let your belly soften while your back stays down."]},
 thrust:{n:"Rib-locked hip thrust",c:"Hips + core",p:"At the gym, right after the Lift block. Upper back on a bench, dumbbell on your hips.",s:["Lower ribs locked down before you start. Chin slightly tucked.","Drive up through your heels and squeeze your glutes.","Stop the moment your lower back starts to arch. Hold 2 s at the top."]},
 bstance:{n:"B-stance RDL",c:"Hips + core",p:"Keep it light: per your rules, no heavy hinges.",s:["Front foot flat, back foot on its toes beside the front heel. About 80% of your weight on the front leg.","Hinge back from the hips with ribs stacked over the pelvis. Dumbbells slide down the front thigh.","Stand up tall by squeezing the glute. Finish straight, never leaning back."]},
-myo_bowl:{n:"Perfect bowl",c:"Myofunctional",p:"Active: use the mirror and watch for compensations. Goals #3 tongue posture, #4 swallow. Bite block only as a last resort (it hides the tongue).",s:["Open your mouth about halfway.","Sink your tongue into the floor of your mouth and curl the sides up into a bowl.","Goal 1: get the shape. Goal 2: hold it 10+ s with no compensation.","Practice with cheeks back (smile) and with a relaxed, still face. Too hard: step down to Taco Tongue.","<b>Watch for:</b> neck engaging, jaw shifting sideways, tongue pushing out."]},
-myo_trace:{n:"Teeth trace or lip trace",c:"Myofunctional",p:"Active: mirror. Goal #3 tongue posture.",s:["Keep your lips together while your tongue traces circles around the inside of your upper and lower lips.","30 s one direction, 30 s the other. Alternate 3× each way.","Harder: bigger circles out into the cheeks. Tongue-restricted: smaller circles, or just hold the tongue under the lip.","Struggling: slow down and shrink the circles. Touch the outside of your lips for feedback.","<b>Watch for:</b> jaw movement and face tension. Practice with lips slightly apart and the face completely still."]},
-myo_elastic:{n:"One elastic hold: middle of tongue",c:"Myofunctional",p:"Passive: do it while reading or watching TV. Needs a 5/16 orthodontic elastic (it doesn't work without one).",s:["Place the band on the center of your tongue.","Hold it up against your palate.","Start at 5 min, build to 30 min.","Big difficulty or fatigue can point to a posterior tongue-tie. Note it for your next session.","Advanced: scan face, head, neck and shoulders for tension and let it go."]},
-myo_push:{n:"Middle of the tongue push",c:"Myofunctional",p:"Active: mirror. Goal #3 tongue posture. A toothbrush can help.",s:["Pull your tongue back into a rounded ball shape (top surface rounded). Don't stick it out.","Tongue tip hovers in the middle of the mouth: not touching teeth, the Spot or the palate.","Get the tongue up and hold 30 s, building to 1 min. Variation: ball-shape holds of 3 s building to 10 s, or start with a few \"kuh\" sounds.","Can't do it yet: go back to K sounds, or start with the tip below the lower front teeth and push the back up.","<b>Watch for:</b> keep the mouth at least half open (the jaw will want to close) and the neck relaxed."]},
-myo_smile:{n:"Smile swallows",c:"Myofunctional",p:"Active: mirror. Goal #4 swallowing pattern. Needs a spray bottle of water (chopstick optional).",s:["Pull cheeks and lips back into a smile and keep them there.","Spray water through your teeth and swallow without closing your lips. Hard to spray through teeth: spray into the open mouth first.","Repeat for 1 min until it feels second nature.","Variations: Stick Swallows (bite across a chopstick) or Saliva Swallows (let saliva pool, then slurp and swallow).","<b>Watch for:</b> lips closing to swallow. Never practice this with a relaxed, neutral face."]},
-myo_cheek:{n:"Tongue in cheek",c:"Myofunctional",p:"Active: mirror. Goal #3 tongue posture. Bite prop only if the jaw won't stay still.",s:["Push your tongue into one cheek without the jaw shifting. Hold 5 s, then the other side.","Slow, controlled moves with a still, relaxed face. Do it with mouth open and with lips closed.","Harder (only without compensation): wiggle the tongue up and down 5× in each cheek.","Jaw follows the tongue: push only as far as you can before the jaw moves, and add distance slowly.","<b>Watch for:</b> jaw shifting sideways, lip rounding with the mouth open, muscle bracing."]},
-myo_stretch:{n:"Manual tongue stretching",c:"Myofunctional",p:"Ongoing daily requirement.",s:["At least once a day, as shown in your sessions."]},
 wake_reset:{n:"Posture reset",c:"Morning wake-up",p:"3:45–5:00.",s:["Let your breath go back to normal.","Widen your attention to your whole spine, your feet on the floor and the room sounds.","Open your eyes fully. One deliberate breath into the mid-back spot, then start your morning."]}
 };
 // Exercise library extras. d = amount used when none is typed, a = other words the search finds it by.
@@ -567,8 +562,6 @@ const WPH=[{l:"Lamp + chair",s:45,c:"rest",b:false},{l:"Back-of-ribs breathing",
 // 3rd slot: weekdays (0=Sun) or "L" = any day whose session is a Lift.
 const HIPS=[["habreath","5 breaths"],["lowab","10 reps, last one 10 s"],["trot","5 per side"],["hip9090","2–3 × 5 breaths"],["couch","2 × 45–60 s per side"],["wallslide","2 × 8"],["rkc","3 × 20–30 s",[2,4,6]],["deadbug","3 × 6–8 per side",[2,4,6]],["thrust","3 × 8–12, 2 s hold","L"],["bstance","3 × 8–10 per side","L"]];
 const hipDay=(it,dw)=>!it[2]||(it[2]==="L"?/^Lift/.test((S[dw]||{}).t||""):it[2].includes(dw));
-// Myofunctional (Session #3) sits outside s.blocks like Hips + core: shows every day, never counts as a gym day.
-const MYO=[["myo_bowl","1×/day · hold 10 s, build to 30 s"],["myo_trace","1–2×/day · 30 s each way, 3× each way"],["myo_elastic","1×/day · 5 min, build to 30 min · passive"],["myo_push","1–2×/day · hold 30 s, build to 1 min"],["myo_smile","1×/day · 1 min"],["myo_cheek","1–2×/day · 1 min, 5 s per side"],["myo_stretch","at least 1×/day"]];
 const FEEL=[["easy","Easy"],["right","Right"],["hard","Too hard"]];
 const escA=s=>esc(String(s)).replace(/"/g,"&quot;");
 const hasNote=n=>n&&(n.t||n.p!=null||n.e||n.f);
@@ -587,7 +580,7 @@ const planned=k=>over(k)||S[new Date(k+"T12:00").getDay()]||REST;
 const nm=id=>D[id]?D[id].n:id;
 function coachLog(){const out=[];for(let i=28;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const k=ymd(d);if(d<W0&&k!==ymd(now))continue;
 const ids=new Set(),daily=new Set();Object.keys(st.done).forEach(x=>{const p=x.split(":");if(p[0]!==k)return;(/^[whm]$/.test(p[1])?daily:ids).add(p[2])});
-const lifts=Object.entries(st.log[k]||{}).map(([id,sets])=>{const v=sets.filter(x=>x&&(x[1]||x[3])&&x[2]!=="x").map(x=>(x[1]?(x[0]||"bw")+"x"+x[1]:"ticked, reps not typed")+({w:" (warm-up)",d:" (drop set)",f:" (to failure)"}[x[2]]||""));if(v.length)ids.add(id);return v.length?nm(id)+" "+v.join(", "):""}).filter(Boolean);
+const lifts=Object.entries(st.log[k]||{}).map(([id,sets])=>{const v=sets.filter(x=>x&&(x[1]||x[3])&&x[2]!=="x").map(x=>(x[1]?(x[0]||"bw")+"x"+x[1]:"done")+({w:" (warm-up)",d:" (drop set)",f:" (to failure)"}[x[2]]||""));if(v.length)ids.add(id);return v.length?nm(id)+" "+v.join(", "):""}).filter(Boolean);
 const n=st.notes[k]||{},p=planned(k),plan=p===REST?[]:p.blocks.flatMap(b=>b.items.map(it=>it[0]));
 const e={date:k,day:DN[d.getDay()],planned:p.t,done:[...ids].map(nm),skippedFromPlan:plan.filter(id=>!ids.has(id)).map(nm)};
 if(!ids.size){delete e.skippedFromPlan;if(plan.length&&i)e.note="nothing logged"}
@@ -659,7 +652,19 @@ const ss1=(it,bl)=>bl.t==="Lift";
 const RPE={split:"7–8",csrow:"7–8",incline:"7–8",goblet:"7–8",pulldown:"7–8",bench:"7–8",row:"7–8",ohp:"7–8",pullup:"7–8",thrust:"7–8",bstance:"7",trap:"7",backext:"7",hamseat:"8",hamcurl:"8",calfbent:"8",calves:"8",tibwall:"8",tib:"8",facepull:"8",arms:"8",pallof:"7",patrick:"7",carry:"7",hang:"5–6",n_ext:"7–8",n_flex:"7–8"};
 const rpeFor=(id,d)=>{let r=RPE[id];if(!r&&D[id]&&D[id].c==="Lift")r="7–8";if(!r)return "";if(r==="5–6")return r;const w=wkNo(d);if(isDeload(d))return "6–7";if(w>0&&w<=2)return "7";if(/^n_/.test(id)&&d>=new Date(2027,1,7))return "8–9";return r};
 const doseFor=(it,bl,d)=>isDeload(d)&&ss1(it,bl)&&!bl.coach?it[1].replace(/(\d+) ×/,(m,n)=>(n-1)+" ×")+" · deload":it[1];
-const spec=(id,dose)=>{const m=D[id].c==="Lift"&&!/\d s\b/.test(dose)&&dose.match(/(\d+) × (\d+)(?:–(\d+))?/);return m?{n:+m[1],lo:+m[2],hi:+(m[3]||m[2])}:null};
+const WEIGHT_IDS=new Set(["thrust","bstance","deadbug","n_ext","n_flex"]);
+function spec(id,dose){
+  const d=D[id];if(!d)return null;
+  const m=String(dose||"").trim().match(/^(?:\d*[A-D]\s*·\s*)?(\d+)(?:[–-](\d+))?\s*(?:sets?\s*)?[×x]\s*(.+)$/i);
+  if(!m)return null;
+  const n=+m[1];if(n<2||n>12)return null;
+  const each=m[3].trim().replace(/\s*·\s*deload$/i,"").trim();
+  const weighted=d.c==="Lift"||WEIGHT_IDS.has(id);
+  const rm=weighted&&each.match(/^(\d+)(?:[–-](\d+))?(.*)$/);
+  const timedOrBreath=rm&&/^\s*(?:s|sec|secs|seconds|min|mins|breaths?)\b/i.test(rm[3]);
+  if(rm&&!timedOrBreath)return {mode:"weight",n,lo:+rm[1],hi:+(rm[2]||rm[1]),each};
+  return {mode:"sets",n,each:/^\d+(?:[–-]\d+)?$/.test(each)?each+" reps":each};
+}
 const work=x=>!!x&&x[2]!=="x"&&x[2]!=="w"; // a set that counts
 const lastFor=(id,k)=>{for(const day of Object.keys(st.log).sort().reverse()){if(day>=k)continue;const e=st.log[day][id];if(e&&e.some(x=>work(x)&&x[1]))return {day,e:e.filter(x=>work(x)&&x[1]),all:e.filter(x=>x&&x[1]&&x[2]!=="x")}}return null};
 function advice(id,sp,k){if(id.startsWith("xm_"))return {txt:"No load: log reps, leave lb blank",w:""};const L=lastFor(id,k);if(!L)return {txt:"First time: pick a weight you can do with 2–3 reps left",w:""};
@@ -669,7 +674,8 @@ return {txt:`Last ${w?w+" lb · ":""}${reps}${up?" · <b class=\"up\">↑ go up<
 const WU={tibwall:"1 × 10 slow, half range",carry:"1 × 20 s per side, about half the weight",hang:"1 × 15 s, feet still touching",n_ext:"1 × 10, no weight, half range",n_flex:"1 × 10, no weight, half range"};
 const r5=x=>Math.max(5,Math.round(x/5)*5);
 function wu(it,sp,adv,bl){if(!bl||bl.k!=="l"||it[0].startsWith("xm_"))return "";if(it[0] in WU)return WU[it[0]];if(!sp)return "";const w=+adv.w,f=p=>w?r5(w*p)+" lb":(p<.6?"half":"¾")+" weight";return bl.items[0]===it&&/^(Lift|Superset)/.test(bl.t)?`1 × 10 @ ${f(.5)} · 1 × 5 @ ${f(.75)}`:`1 × 8 @ ${f(.5)}`}
-const dayDone=k=>Object.keys(st.done).some(x=>x.startsWith(k+":")&&!x.startsWith(k+":w:")&&!x.startsWith(k+":h:")&&!x.startsWith(k+":m:"))||Object.values(st.log[k]||{}).some(e=>e.some(x=>x&&x[2]!=="x"&&(x[1]||x[3])));
+const isDailyOnlyLog=(k,id)=>D[id]&&(D[id].c==="Hips + core"||D[id].c==="Morning wake-up")&&!(planned(k).blocks||[]).some(b=>b.items.some(it=>it[0]===id));
+const dayDone=k=>Object.keys(st.done).some(x=>x.startsWith(k+":")&&!x.startsWith(k+":w:")&&!x.startsWith(k+":h:")&&!x.startsWith(k+":m:"))||Object.entries(st.log[k]||{}).some(([id,e])=>!isDailyOnlyLog(k,id)&&e.some(x=>x&&x[2]!=="x"&&(x[1]||x[3])));
 const tm=m=>{const t=810+m,h=Math.floor(t/60),mm=t%60;return (h>12?h-12:h)+":"+String(mm).padStart(2,"0")}; // sessions start 1:30 PM
 const tot=s=>s.blocks.reduce((a,b)=>a+b.min,0);
 const $=id=>document.getElementById(id);
@@ -709,7 +715,15 @@ function syncDone(a,ek){const w=a.filter(work);if(w.length&&w.every(x=>x[3]))st.
 // The same set from the last session: warm-ups match warm-ups, working sets match working sets.
 function prevSet(id,key,a,i){const L=lastFor(id,key);if(!L)return null;const wm=!!a[i]&&a[i][2]==="w",same=x=>!x?!wm:x[2]!=="x"&&(x[2]==="w")===wm,n=a.slice(0,i).filter(same).length;return L.all.filter(same)[n]||null}
 // The item behind a checkbox key, with the dose as it applies on that date.
-function find(ek){const[key,bi,id]=ek.split(":"),W=workout(),bl=/^x/.test(bi)?BONUS[+bi.slice(1)]:W.s.blocks[+bi],it=bl&&bl.items.find(i=>i[0]===id);if(!it)return {key,bi,id,sp:null,rest:0};const dose=doseFor(it,bl,new Date(key+"T12:00"));return {key,bi,id,it,bl,dose,sp:spec(id,dose),rest:parseInt(it[2],10)||0}}
+function find(ek){
+  const[key,bi,id]=ek.split(":");
+  if(bi==="h"){const raw=HIPS.find(i=>i[0]===id);if(!raw)return {key,bi,id,sp:null,rest:0};const it=raw.slice(0,2);return {key,bi,id,it,bl:null,dose:it[1],sp:spec(id,it[1]),rest:0}}
+  if(bi==="w"){const it=WAKE.items.find(i=>i[0]===id);return it?{key,bi,id,it,bl:null,dose:it[1],sp:null,rest:0}:{key,bi,id,sp:null,rest:0}}
+  const W=workout(),bl=/^x/.test(bi)?BONUS[+bi.slice(1)]:W.s.blocks[+bi],it=bl&&bl.items.find(i=>i[0]===id);
+  if(!it)return {key,bi,id,sp:null,rest:0};
+  const dose=doseFor(it,bl,new Date(key+"T12:00"));
+  return {key,bi,id,it,bl,dose,sp:spec(id,dose),rest:parseInt(it[2],10)||0};
+}
 function counts(W){let a=0,b=0;W.s.blocks.forEach((bl,n)=>bl.items.forEach(it=>{b++;if(st.done[W.key+":"+biOf(W,n)+":"+it[0]])a++}));return [a,b]}
 function totals(W){let sets=0,vol=0;W.s.blocks.forEach((bl,n)=>bl.items.forEach(it=>{const ek=W.key+":"+biOf(W,n)+":"+it[0],sp=D[it[0]]&&spec(it[0],doseFor(it,bl,new Date(W.key+"T12:00")));if(sp){const a=setsOf(W.key,it[0]);rowsOf(a,sp).forEach(i=>{if(!isOn(a,i,ek))return;sets++;const x=a[i]||[];if(x[2]!=="w")vol+=(+x[0]||0)*(+x[1]||0)})}else if(st.done[ek])sets++}));return {sets,vol}}
 function dayTotals(k){const lines=new Map();let sets=0,vol=0;Object.entries(st.log[k]||{}).forEach(([id,a])=>{const v=a.filter(x=>x&&x[2]!=="x"&&(x[1]||x[3]));if(!v.length||!D[id])return;lines.set(id,v.length);sets+=v.length;v.forEach(x=>{if(x[2]!=="w")vol+=(+x[0]||0)*(+x[1]||0)})});doneIds(k).forEach(id=>{if(!lines.has(id)&&D[id]){lines.set(id,1);sets++}});return {sets,vol,lines:[...lines]}}
@@ -717,25 +731,26 @@ const trained=()=>[...new Set([...Object.keys(st.done).map(x=>x.split(":")[0]),.
 
 /* ---------- active workout ---------- */
 const supTag=it=>{const m=String(it[1]).match(/^(\d*)[A-D] · /);return m?m[1]||"0":null};
-function exHTML(it,key,bi,bl,sup){const d=D[it[0]];if(!d)return "";const id=it[0],ek=key+":"+bi+":"+id,on=!!st.done[ek],date=new Date(key+"T12:00"),daily=/^[whm]$/.test(bi),
-dose=bl?doseFor(it,bl,date):it[1],sp=daily?null:spec(id,dose),adv=sp&&advice(id,sp,key),rpe=rpeFor(id,date),rest=parseInt(it[2],10)||0,a=setsOf(key,id),
-note=((st.notes[key]||{}).x||{})[id]||"",pl=prevLift(key,id),w=wu(it,sp,adv,bl),canRm=edit&&bl&&!/^x/.test(bi);
+function exHTML(it,key,bi,bl,sup){const d=D[it[0]];if(!d)return "";const id=it[0],ek=key+":"+bi+":"+id,on=!!st.done[ek],date=new Date(key+"T12:00"),
+dose=bl?doseFor(it,bl,date):it[1],sp=bi==="w"?null:spec(id,dose),isW=!!(sp&&sp.mode==="weight"),adv=isW?advice(id,sp,key):null,rpe=rpeFor(id,date),rest=parseInt(it[2],10)||0,a=setsOf(key,id),
+note=((st.notes[key]||{}).x||{})[id]||"",pl=prevLift(key,id),w=wu(it,isW?sp:null,adv,bl),canRm=edit&&bl&&!/^x/.test(bi);
 let n=0;
-const timer=it[3]&&!it[2]?`<button class="rtl" data-iv="${it[3].join(",")}" data-n="${escA(d.n)}">▶ ${it[3][2]>1?`Interval ${it[3][0]}s / ${it[3][1]}s × ${it[3][2]}`:`Timer ${fmt(it[3][0])}`}</button>`:rest?`<button class="rtl" data-rest="${rest}" data-n="${escA(d.n)}">${svg("clock",18)}Rest Timer: ${dur(rest)}</button>`:sp?`<span class="rtl">${svg("clock",18)}Rest Timer: OFF</span>`:"";
-const table=sp?`<div class="grid gh"><span>Set</span><span>Previous</span><span>Lbs</span><span>Reps</span><span>✓</span></div><div>${rowsOf(a,sp).map(i=>{const x=a[i]||[],t=x[2]||"",p=prevSet(id,key,a,i),c=isOn(a,i,ek),label=t?t.toUpperCase():++n;return `<div class="grid set${c?" on":""}" data-set="${key}|${id}|${i}"><button class="sn ${t}" data-type="${ek}|${i}" aria-label="Set ${label}, change type">${label}</button><span class="prev">${p?`${p[0]?p[0]+" lb":"bw"} × ${p[1]}`:"-"}</span><input inputmode="decimal" aria-label="Set ${label} weight" data-lg="${key}|${id}|${i}|0" value="${escA(x[0]||"")}" placeholder="${p&&p[0]?escA(p[0]):adv.w&&t!=="w"?escA(adv.w)+(adv.up?"+":""):"-"}"><input inputmode="numeric" aria-label="Set ${label} reps" data-lg="${key}|${id}|${i}|1" value="${escA(x[1]||"")}" placeholder="${p?escA(p[1]):t==="w"?"-":sp.hi}"><button class="ck" data-ck="${ek}|${i}" aria-pressed="${c}" aria-label="Set ${label} done"><i>${svg("check",18)}</i></button></div>`}).join("")}</div><button class="btn addset" data-addset="${ek}">+ Add Set</button>`
-:`<div class="grid tg gh"><span>Set</span><span>Target</span><span>✓</span></div><div><div class="grid tg set${on?" on":""}"><span class="sn">1</span><span>${esc(dose)}</span><button class="ck" data-k="${ek}" aria-pressed="${on}" aria-label="Mark ${escA(d.n)} done"><i>${svg("check",18)}</i></button></div></div>`;
-return `<article class="ex${on?" done":""}${it[4]?" star":""}${curK===bi+":"+id?" cur":""}${sup?" ss":""}" data-row="${bi}:${id}">${sup?`<span class="sspill">Superset</span>`:""}<div class="exh"><button class="av" data-ex="${id}" aria-label="About ${escA(d.n)}">${on?svg("check",20):initials(d.n)}</button><button class="exn" data-ex="${id}"><b>${it[4]?`<span class="st" aria-label="Priority">★</span> `:""}${esc(d.n)}</b><small>${[sp?esc(dose):"",rpe?"RPE "+rpe:""].filter(Boolean).join(" · ")}</small></button>${canRm?`<button class="kebab" data-rm="${bi}|${id}" aria-label="Remove ${escA(d.n)}">✕</button>`:`<button class="kebab" data-menu="${ek}" aria-label="More for ${escA(d.n)}">⋮</button>`}</div>${pl?`<p class="pin">Last note · ${fdate(pl)}: ${esc(st.notes[pl].x[id])}</p>`:""}${sp||note||noteOpen.has(ek)?`<textarea class="lnote" rows="1" data-nt="${key}|x|${id}" placeholder="Add notes here..." aria-label="Note on ${escA(d.n)}">${esc(note)}</textarea>`:""}${timer}${w?`<p class="hint w"><b>W</b>Warm-up: ${w}</p>`:""}${adv?`<p class="hint">${adv.txt}</p>`:""}${table}</article>`}
+const timer=it[3]&&!it[2]?`<button class="rtl" data-iv="${it[3].join(",")}" data-n="${escA(d.n)}">▶ ${it[3][2]>1?`Interval ${it[3][0]}s / ${it[3][1]}s × ${it[3][2]}`:`Timer ${fmt(it[3][0])}`}</button>`:rest?`<button class="rtl" data-rest="${rest}" data-n="${escA(d.n)}">${svg("clock",18)}Rest Timer: ${dur(rest)}</button>`:isW?`<span class="rtl">${svg("clock",18)}Rest Timer: OFF</span>`:"";
+const table=isW?`<div class="grid gh"><span>Set</span><span>Previous</span><span>Lbs</span><span>Reps</span><span>✓</span></div><div>${rowsOf(a,sp).map(i=>{const x=a[i]||[],t=x[2]||"",p=prevSet(id,key,a,i),c=isOn(a,i,ek),label=t?t.toUpperCase():++n;return `<div class="grid set${c?" on":""}" data-set="${key}|${id}|${i}"><button class="sn ${t}" data-type="${ek}|${i}" aria-label="Set ${label}, change type">${label}</button><span class="prev">${p?`${p[0]?p[0]+" lb":"bw"} × ${p[1]}`:"-"}</span><input inputmode="decimal" aria-label="Set ${label} weight" data-lg="${key}|${id}|${i}|0" value="${escA(x[0]||"")}" placeholder="${p&&p[0]?escA(p[0]):adv.w&&t!=="w"?escA(adv.w)+(adv.up?"+":""):"-"}"><input inputmode="numeric" aria-label="Set ${label} reps" data-lg="${key}|${id}|${i}|1" value="${escA(x[1]||"")}" placeholder="${p?escA(p[1]):t==="w"?"-":sp.hi}"><button class="ck" data-ck="${ek}|${i}" aria-pressed="${c}" aria-label="Set ${label} done"><i>${svg("check",18)}</i></button></div>`}).join("")}</div><button class="btn addset" data-addset="${ek}">+ Add Set</button>`
+:sp?`<div class="grid tg gh"><span>Set</span><span>Target</span><span>✓</span></div><div>${rowsOf(a,sp).map(i=>{const x=a[i]||[],t=x[2]||"",c=isOn(a,i,ek),label=t?t.toUpperCase():++n;return `<div class="grid tg set${c?" on":""}" data-set="${key}|${id}|${i}"><button class="sn ${t}" data-type="${ek}|${i}" aria-label="Set ${label}, change type">${label}</button><span>${esc(sp.each)}</span><button class="ck" data-ck="${ek}|${i}" aria-pressed="${c}" aria-label="Set ${label} done"><i>${svg("check",18)}</i></button></div>`}).join("")}</div><button class="btn addset" data-addset="${ek}">+ Add Set</button>`
+:`<div class="grid tg1 gh"><span>Target</span><span>✓</span></div><div><div class="grid tg1 set${on?" on":""}"><span>${esc(dose)}</span><button class="ck" data-k="${ek}" aria-pressed="${on}" aria-label="Mark ${escA(d.n)} done"><i>${svg("check",18)}</i></button></div></div>`;
+return `<article class="ex${on?" done":""}${it[4]?" star":""}${curK===bi+":"+id?" cur":""}${sup?" ss":""}" data-row="${bi}:${id}">${sup?`<span class="sspill">Superset</span>`:""}<div class="exh"><button class="av" data-ex="${id}" aria-label="About ${escA(d.n)}">${on?svg("check",20):initials(d.n)}</button><button class="exn" data-ex="${id}"><b>${it[4]?`<span class="st" aria-label="Priority">★</span> `:""}${esc(d.n)}</b><small>${[sp?esc(dose):"",rpe?"RPE "+rpe:""].filter(Boolean).join(" · ")}</small></button>${canRm?`<button class="kebab" data-rm="${bi}|${id}" aria-label="Remove ${escA(d.n)}">✕</button>`:`<button class="kebab" data-menu="${ek}" aria-label="More for ${escA(d.n)}">⋮</button>`}</div>${pl?`<p class="pin">Last note · ${fdate(pl)}: ${esc(st.notes[pl].x[id])}</p>`:""}${isW||note||noteOpen.has(ek)?`<textarea class="lnote" rows="1" data-nt="${key}|x|${id}" placeholder="Add notes here..." aria-label="Note on ${escA(d.n)}">${esc(note)}</textarea>`:""}${timer}${w?`<p class="hint w"><b>W</b>Warm-up: ${w}</p>`:""}${adv?`<p class="hint">${adv.txt}</p>`:""}${table}</article>`}
 const head=(id,title,a,b,sh)=>`<button class="bh" data-shut="${id}" aria-expanded="${!sh}"><h2>${title}</h2><span>${a===b&&b?"✓ ":""}${a}/${b}</span></button>`;
 function blockHTML(bl,n,W){const bi=biOf(W,n),sid=shutId(W,n),sh=st.shut[sid],tags=bl.items.map(supTag);
 return `<section class="blk plan${sh?" shut":""}" id="b${n}">${head(sid,esc(bl.t)+(bl.min?` · ${bl.min} min`:""),bl.items.filter(it=>st.done[W.key+":"+bi+":"+it[0]]).length,bl.items.length,sh)}<div class="body">${bl.items.map((it,i)=>exHTML(it,W.key,bi,bl,tags[i]!=null&&(tags[i-1]===tags[i]||tags[i+1]===tags[i]))).join("")}${edit&&W.bonus==null?`<button class="btn addset" data-add="${n}">+ Add exercise</button>`:""}</div></section>`}
-// Wake-up, hips and myofunctional sit outside the routine's blocks so plan edits never move their checkmarks.
+// Wake-up and hips sit outside the routine's blocks so plan edits never move their checkmarks.
 function dailyHTML(kind,key){const am=morning(),dw=new Date(key+"T12:00").getDay(),
-items=kind==="w"?WAKE.items:kind==="h"?HIPS.filter(it=>hipDay(it,dw)).map(it=>it.slice(0,2)):MYO,
+items=kind==="w"?WAKE.items:HIPS.filter(it=>hipDay(it,dw)).map(it=>it.slice(0,2)),
 done=items.filter(it=>st.done[key+":"+kind+":"+it[0]]).length,all=done===items.length,
 sid=sel+":"+kind+(kind==="w"?(am?"m":"a"):""),sh=st.shut[sid]??(kind==="w"?!am||all:all),
 m=12+(items.some(it=>it[0]==="rkc")?8:0)+(items.some(it=>it[0]==="thrust")?12:0),
-title=kind==="w"?"Wake-up · 5 min":kind==="h"?`Hips, posture + breathing · ${m} min`:"Myofunctional · Session #3",
-extra=kind==="w"?`<div class="banner"><button class="btn blue" data-wake="${key}">▶ 5:00 guided</button><p class="muted" style="margin-top:8px">Soft beep at each step, so your eyes can stay off the screen.</p></div>`:kind==="m"?`<div class="banner">Props: mirror · 5/16 orthodontic elastics · spray bottle of water. Optional: toothbrush, chopstick, bite block.</div>`:"";
+title=kind==="w"?"Wake-up · 5 min":`Hips, posture + breathing · ${m} min`,
+extra=kind==="w"?`<div class="banner"><button class="btn blue" data-wake="${key}">▶ 5:00 guided</button><p class="muted" style="margin-top:8px">Soft beep at each step, so your eyes can stay off the screen.</p></div>`:"";
 return `<section class="blk${sh?" shut":""}" id="b${kind}">${head(sid,title,done,items.length,sh)}<div class="body">${extra}${items.map(it=>exHTML(it,key,kind)).join("")}</div></section>`}
 function notesHTML(key){const n=st.notes[key]||{},chip=(f,v,l)=>`<button class="chip" data-nv="${key}|${f}|${v}" aria-pressed="${n[f]==v}">${l}</button>`;
 return `<section class="nts" id="bn"><h2>How it went</h2><label class="nq"><span>Arm pain <b id="pv">${n.p!=null?n.p+"/10":"–"}</b></span><input type="range" class="pain${n.p!=null?"":" unset"}" min="0" max="10" step="1" value="${n.p??0}" data-nt="${key}|p" aria-label="Arm pain, 0 to 10"></label><div class="nq"><span>Energy</span><div class="chips">${[1,2,3,4,5].map(v=>chip("e",v,v)).join("")}</div></div><div class="nq"><span>Session feel</span><div class="chips">${FEEL.map(([v,l])=>chip("f",v,l)).join("")}</div></div><label class="nq"><span>Notes</span><textarea class="field" data-nt="${key}|t" placeholder="What worked, what hurt, what to change next time">${esc(n.t||"")}</textarea></label></section>`}
@@ -747,12 +762,18 @@ return `<div class="barin"><button class="ib" data-nav="workout" aria-label="Min
 <div class="prog"><i style="width:${b?a/b*100:0}%"></i></div><div class="sseg" id="sseg">${b?`${a}/${b} exercises done`:""}</div>`}
 function editHTML(W){const g=gym(sel),o=over(W.key),own=!o&&sel in st.plan;
 return `<div class="banner">${g?`<input class="field" data-ptitle value="${escA(sess(sel).t)}" aria-label="Plan name" style="background:var(--line);margin-bottom:8px">`:`<p style="margin-bottom:8px">No plan on ${DL[sel]}.</p>`}<div class="chips">${o?"":g?`<button class="chip" data-ed="del">Delete this plan</button>`:`<button class="chip" data-ed="new">Add a plan</button>`}${own&&S0[sel]?`<button class="chip" data-ed="reset">Back to original</button>`:""}</div></div>`}
+const COOL_IDS=new Set(["cool","sundown","post","wipe","walk","sauna"]);
+const isCoolBlock=bl=>bl.k==="p"&&(/cool|buffer|walk|recovery/i.test(bl.t)||bl.items.every(it=>COOL_IDS.has(it[0])));
 function logMain(){const W=workout(),{key,s}=W,day=W.bonus==null,dd=day?dateFor(sel):now,wn=wkNo(dd),o=day&&over(key),isGym=!day||gym(sel);let t=0;
+let splitAt=s.blocks.length;
+if(day&&!edit){while(splitAt>0&&isCoolBlock(s.blocks[splitAt-1]))splitAt--}
+const preBlocks=s.blocks.slice(0,splitAt).map((bl,n)=>blockHTML(bl,n,W)).join("");
+const postBlocks=s.blocks.slice(splitAt).map((bl,i)=>blockHTML(bl,splitAt+i,W)).join("");
 const strip=isGym&&s.blocks.length>1?`<div class="strip">${s.blocks.map((bl,n)=>{const el=`<button class="seg${bl.items.some(it=>it[4])?"":" nostar"}" data-jump="${n}">${esc(bl.t)}<small>${tm(t)} · ${bl.min} min</small></button>`;t+=bl.min;return el}).join("")}</div>`:"";
 return `<div class="title"><h2>${esc(s.t)}</h2><p>${DL[dd.getDay()]}, ${fday(dd)}${s.court?" · "+esc(s.court):""}${isGym&&tot(s)?` · ${tot(s)} min`:""}</p></div>
 <div class="chips"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button>${day?`<button class="chip" data-ed="${edit?"off":"on"}" aria-pressed="${edit}">${edit?"Done editing":"Edit routine"}</button>`:""}${o?`<button class="chip" data-co="back">Back to normal plan</button>`:""}</div>
 ${edit&&day?editHTML(W):""}${o&&o.why?`<div class="banner"><b>Coach's plan</b>${esc(o.why)}</div>`:""}${isGym&&wn>0?`<div class="banner">Week ${wn}${isDeload(dd)?" · deload week: one fewer set on each main lift":` · deload in ${5-wn%5} week${5-wn%5>1?"s":""}`}</div>`:""}${day?lastHTML(key):""}${s.note?`<div class="banner">${s.note}</div>`:""}${strip}
-${day&&morning()&&!edit?dailyHTML("w",key):""}${s.blocks.map((bl,n)=>blockHTML(bl,n,W)).join("")}${day&&!edit?dailyHTML("h",key)+dailyHTML("m",key)+notesHTML(key)+(morning()?"":dailyHTML("w",key)):""}
+${day&&morning()&&!edit?dailyHTML("w",key):""}${preBlocks}${day&&!edit?dailyHTML("h",key):""}${postBlocks}${day&&!edit?notesHTML(key)+(morning()?"":dailyHTML("w",key)):""}
 <div class="foot">${day?`<button class="btn blue" data-addex>+ Add Exercise</button>${W.key===ymd(now)?`<button class="btn" data-coach="open">What should I do today?</button>`:""}`:""}${running()?`<button class="btn red" id="dropw">Discard Workout</button>`:""}</div>`}
 
 /* ---------- tabs ---------- */
@@ -762,12 +783,12 @@ function dayCard(dw){const s=sess(dw),d=dateFor(dw),k=ymd(d),isT=dw===todayDow,n
 return `<div class="card"><h3>${esc(s.t)}</h3><p class="meta">${isT?`<em>Today</em>`:`${DN[dw]} ${fday(d)}`}${gym(dw)&&tot(s)?` · ${tot(s)} min`:""}${s.court?" · "+esc(s.court):""}${done?` · ${done}/${n} done`:""}</p><p class="names">${esc(names(items.length?items:s.blocks.flatMap(b=>b.items)))||"Nothing planned"}</p><button class="btn ${isT?"blue":"grey"}" data-day="${dw}"${isT?" data-start":""}>${isT?"Start Routine":"Open Routine"}</button>${isT&&over(k)?`<button class="btn" data-coach="back">Back to normal plan</button>`:""}</div>`}
 const coachCard=()=>`<button class="btn blue" data-coach="open">What should I do today?</button>`;
 function workoutMain(){const order=[todayDow,...[1,2,3,4,5,6,0].filter(d=>d!==todayDow)],k=ymd(now);
-const daily=[["w","Wake-up · 5 min",WAKE.items],["h","Hips, posture + breathing",HIPS.filter(it=>hipDay(it,todayDow))],["m","Myofunctional · Session #3",MYO]];
+const daily=[["w","Wake-up · 5 min",WAKE.items],["h","Hips, posture + breathing",HIPS.filter(it=>hipDay(it,todayDow))]];
 return `<h2 class="sec">Quick Start</h2><button class="btn" data-empty>+ Start Empty Workout</button><div style="height:12px"></div>${coachCard()}
 <h2 class="sec">Routines</h2><div class="two"><button class="btn" data-nav="drills">Exercises</button><button class="btn" data-nav="info">Plan guide</button></div>
 <div class="chips" style="margin-top:10px"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button></div>
 ${folder("f:week","This week",7,order.map(dayCard).join(""))}
-${folder("f:daily","Every day",3,daily.map(([kind,title,items])=>{const n=items.filter(it=>st.done[k+":"+kind+":"+it[0]]).length;return `<div class="card"><h3>${title}</h3><p class="meta">${n}/${items.length} done today</p><p class="names">${esc(names(items))}</p><button class="btn grey" data-day="${todayDow}" data-anchor="b${kind}">Open</button></div>`}).join(""))}
+${folder("f:daily","Every day",daily.length,daily.map(([kind,title,items])=>{const n=items.filter(it=>st.done[k+":"+kind+":"+it[0]]).length;return `<div class="card"><h3>${title}</h3><p class="meta">${n}/${items.length} done today</p><p class="names">${esc(names(items))}</p><button class="btn grey" data-day="${todayDow}" data-anchor="b${kind}">Open</button></div>`}).join(""))}
 ${folder("f:bonus","Bonus",BONUS.length,BONUS.map((b,i)=>`<div class="card"><h3>${esc(b.t)}</h3><p class="meta">${b.min} min</p><p class="names">${esc(names(b.items.filter(it=>!st.so||it[4])))}</p><button class="btn blue" data-bonus="${i}">Start Routine</button></div>`).join(""))}`}
 function feedCard(k){const t=dayTotals(k),n=st.notes[k]||{},all=moreOpen.has(k),dw=new Date(k+"T12:00").getDay(),thisWeek=ymd(dateFor(dw))===k,sm=sumNote(n);
 return `<article class="card"><h3>${esc(planned(k).t)}</h3><p class="meta">${fdate(k)}</p><div class="fstats">${n.d?`<div><small>Time</small>${dur(n.d)}</div>`:""}<div><small>Volume</small>${num(t.vol)} lb</div><div><small>Sets</small>${t.sets}</div></div>${sm||n.t?`<p class="meta">${[sm,n.t?esc(n.t):""].filter(Boolean).join(" · ")}</p>`:""}<div>${t.lines.slice(0,all?99:3).map(([id,c])=>`<button class="fline" data-ex="${id}"><span class="av">${initials(D[id].n)}</span><span>${c} set${c>1?"s":""} ${esc(D[id].n)}</span></button>`).join("")}</div>${t.lines.length>3?`<button class="muted" data-more="${k}">${all?"Show less":`See ${t.lines.length-3} more exercises`}</button>`:""}${thisWeek?`<button class="btn grey" data-day="${dw}">Open Workout</button>`:""}</article>`}
@@ -811,10 +832,10 @@ const pageBar=(title,left,right)=>`<header class="bar"><div class="barin">${left
 const backBtn=`<button class="ib" data-close aria-label="Back">${svg("back")}</button>`;
 function sheet(html){$("panel").innerHTML=html;$("sheet").hidden=false}
 const closeSheet=()=>{$("sheet").hidden=true};
-function detPage(){const id=det.id,d=D[id],days=Object.keys(st.log).filter(k=>(st.log[k][id]||[]).some(x=>x&&x[1]&&x[2]!=="x")).sort().reverse(),done=[...new Set([...days,...Object.keys(st.done).filter(x=>x.split(":")[2]===id).map(x=>x.split(":")[0]),...Object.keys(st.notes).filter(k=>st.notes[k].x&&st.notes[k].x[id])])].sort().reverse(),all=days.flatMap(k=>st.log[k][id].filter(x=>x&&x[1]&&x[2]!=="x"&&x[2]!=="w"));
+function detPage(){const id=det.id,d=D[id],days=Object.keys(st.log).filter(k=>(st.log[k][id]||[]).some(x=>x&&(x[1]||x[3])&&x[2]!=="x")).sort().reverse(),done=[...new Set([...days,...Object.keys(st.done).filter(x=>x.split(":")[2]===id).map(x=>x.split(":")[0]),...Object.keys(st.notes).filter(k=>st.notes[k].x&&st.notes[k].x[id])])].sort().reverse(),all=days.flatMap(k=>st.log[k][id].filter(x=>x&&x[1]&&x[2]!=="x"&&x[2]!=="w"));
 const heavy=Math.max(0,...all.map(x=>+x[0]||0)),best=all.reduce((b,x)=>(+x[0]||0)*(+x[1]||0)>(b?(+b[0]||0)*(+b[1]||0):0)?x:b,null);
 const body=det.tab==="how"?`<div class="how">${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(id)}</div>`
-:det.tab==="hist"?done.slice(0,30).map(k=>`<div class="kv" style="display:block;padding:10px 0"><b>${fdate(k)}</b><p class="muted">${(st.log[k]?.[id]||[]).filter(x=>x&&x[1]&&x[2]!=="x").map(x=>`${x[0]?esc(x[0])+" lb":"bw"} × ${esc(x[1])}${x[2]==="w"?" (W)":x[2]?" ("+x[2].toUpperCase()+")":""}`).join(", ")||"checked off"}</p>${st.notes[k]?.x?.[id]?`<p class="muted">${esc(st.notes[k].x[id])}</p>`:""}</div>`).join("")||`<p class="muted">Nothing logged yet.</p>`
+:det.tab==="hist"?done.slice(0,30).map(k=>`<div class="kv" style="display:block;padding:10px 0"><b>${fdate(k)}</b><p class="muted">${(st.log[k]?.[id]||[]).filter(x=>x&&(x[1]||x[3])&&x[2]!=="x").map(x=>`${x[1]?`${x[0]?esc(x[0])+" lb":"bw"} × ${esc(x[1])}`:"✓"}${x[2]==="w"?" (W)":x[2]?" ("+x[2].toUpperCase()+")":""}`).join(", ")||"checked off"}</p>${st.notes[k]?.x?.[id]?`<p class="muted">${esc(st.notes[k].x[id])}</p>`:""}</div>`).join("")||`<p class="muted">Nothing logged yet.</p>`
 :`<div class="kv"><span>Times done</span><span>${done.length}</span></div><div class="kv"><span>Heaviest weight</span><span>${heavy?heavy+" lb":"–"}</span></div><div class="kv"><span>Best set</span><span>${best?`${best[0]?esc(best[0])+" lb":"bw"} × ${esc(best[1])}`:"–"}</span></div><div class="kv"><span>Last time</span><span>${done[0]?fdate(done[0]):"–"}</span></div>`;
 const pf=(st.prefs&&st.prefs[id])||{};
 const prefBox=`<div class="prefbox"><span>Your take (Coach uses this)</span><div class="chips" role="group" aria-label="Movement rating">${PREFS.map(([r,l])=>`<button class="chip" data-pref="${id}|${r}" aria-pressed="${pf.r===r}">${l}</button>`).join("")}</div><textarea class="field" rows="2" maxlength="200" data-pref-note="${id}" placeholder="Why? e.g. love starting with this, feels awkward on shoulder…" aria-label="Verdict note for ${escA(d.n)}">${esc(pf.n||"")}</textarea></div>`;
@@ -858,7 +879,7 @@ if(/^(\d+|x\d)$/.test(bi)&&a1[0]===a1[1]&&before[0]<before[1]){const r=el.getBou
 function tickItem(k){const was=!!st.done[k],before=counts(workout()),f=find(k);if(was)delete st.done[k];else st.done[k]=true;save();render();
 if(!was){if(f.rest)startRest(f.rest,D[f.id].n);const el=document.querySelector(`[data-k="${k}"]`);el&&afterTick(k,el,was,before)}}
 function tickSet(ek,i){const f=find(ek);if(!f.sp)return;const before=counts(workout()),was=!!st.done[ek],a=materialize(ek,f.sp),x=a[i];
-if(x[3])x[3]=0;else{const p=prevSet(f.id,f.key,a,i);if(!x[1]&&p){x[0]=x[0]||p[0];x[1]=p[1]}x[3]=1}
+if(x[3])x[3]=0;else{if(f.sp.mode==="weight"){const p=prevSet(f.id,f.key,a,i);if(!x[1]&&p){x[0]=x[0]||p[0];x[1]=p[1]}}x[3]=1}
 const on=!!x[3];syncDone(a,ek);save();render();
 if(on){if(f.rest)startRest(f.rest,D[f.id].n,()=>nextSet(f.key+"|"+f.id));const el=document.querySelector(`[data-ck="${ek}|${i}"]`);el&&afterTick(ek,el,was,before)}}
 function setType(ek,i,t){const f=find(ek);if(!f.sp)return;const a=materialize(ek,f.sp);if(t==="x")a[i]=["","","x"];else a[i][2]=t;syncDone(a,ek);save();closeSheet();render()}

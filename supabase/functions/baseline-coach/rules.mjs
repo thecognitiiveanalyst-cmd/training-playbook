@@ -7,7 +7,7 @@ const COURT = ["Shooting", "Handling", "Footwork", "Partner", "Skill", "Finishin
 const DAILY = ["Morning wake-up", "Myofunctional"]; // the app shows these itself, every day
 const MACHINES = ["stairs", "incwalk", "treadrun", "bike", "airbike", "elliptical", "rower", "swim", "sled", "sauna"];
 const HOME = ["w_hip", "w_9090", "w_wgs", "w_obook", "w_ankle", "w_upper", "w_band", "w_latlunge", "w_legsw",
-  "cpush", "pushup", "plank", "bridge", "copen", "calves", "calfbent", "tibwall", "walk", "homemob", "film", "foamroll", "stretch", "cool"];
+  "cpush", "pushup", "plank", "bridge", "copen", "calves", "calfbent", "tibwall", "walk", "sundown", "homemob", "film", "foamroll", "stretch", "cool"];
 // Spine-safe: no heavy load on the spine, no heavy hinge, no loaded back extension.
 const SPINE_IDS = ["trap", "backext"];
 // A light B-stance or single-leg RDL is allowed; a plain, barbell or heavy RDL is not.
@@ -157,6 +157,8 @@ export function seconds([, dose, , timer]) {
 const minutes = blocks => blocks.reduce((a, b) => a + b.min, 0);
 const need = b => Math.ceil(b.items.reduce((a, it) => a + seconds(it), 0) / 60);
 const clone = v => JSON.parse(JSON.stringify(v));
+const COOL_IDS = new Set(["cool", "sundown", "post", "wipe", "walk", "sauna"]);
+const isCoolBlock = b => b.k === "p" && (/cool|buffer|walk|recovery/i.test(b.t) || b.items.every(it => COOL_IDS.has(it[0])));
 const badDose = (info, dose) => SPINE_DOSE.test(dose) || (/\brdl\b/i.test(info.name) && /heavy/i.test(dose)) || (/heavy ball|weighted ball/i.test(dose) && (info.cat !== "Handling" || /shot|shoot/i.test(dose)));
 
 function trimBlocks(blocks, cap) {
@@ -298,7 +300,8 @@ export function buildCandidates(req) {
     add("home_neck_mob", "Home neck + mobility", "Home", "p", [
       { t: "Neck warm-up", k: "w", items: [itemDef("n_warm", "90 s")] },
       { t: "Neck", k: "l", items: [itemDef("n_ext", "2 × 15–20", 45, 1), itemDef("n_flex", "2 × 12–20", 45, 1)] },
-      { t: "Mobility", k: "p", items: [itemDef("homemob", "10 min"), itemDef("stretch", "10 min"), itemDef("walk", "15 min")] },
+      { t: "Mobility", k: "p", items: [itemDef("homemob", "10 min"), itemDef("stretch", "10 min")] },
+      { t: "Cooldown walk", k: "p", items: [itemDef("walk", "15 min")] },
     ]);
   }
   // Safe fallback when req.plan is sparse (e.g. unit tests) or all standard templates were filtered out.
@@ -365,6 +368,7 @@ HARD RULES (never overridden):
 - Spine-safe: no trap-bar, deadlift, barbell squat, barbell RDL, or loaded back extension. Light B-stance/single-leg RDL is fine.
 - Heavy ball is for dribbling only, never jump shots.
 - Set ballWarmup=true ONLY when place is "Full YMCA", timeCapMinutes >= 60, not Saturday, ballDays7 < 2, and you picked a lift session.
+- Cool-down walks and recovery items always belong in the final Cooldown block—never before strength, core, or mobility work.
 - Only use exercise IDs from the picked candidate or swapPool. Keep tweaks minimal (0–3 changes total).
 
 Output: why = 1–2 crisp sentences citing the winning tier signal(s) and exact numbers (pain, sleep/HRV/RHR if present, 7-day lift/ball balance, progression, or preference mix). title = short. cue = optional 1-line cue.`;
@@ -450,7 +454,13 @@ export function applyPick(raw, req, candidates) {
     let dose = text(ad.dose, 80) || (info.cat === "Lift" ? "2 × 10" : "5 min");
     if (badDose(info, dose)) continue;
     if (req.energy === "Low" && info.cat === "Lift") dose = dose.replace(/^(.*?)\b([3-9]) ×/, "$12 ×");
-    const target = blocks.find(b => b.k === chosen.kind) || blocks[blocks.length - 1];
+    let target;
+    if (COOL_IDS.has(ad.id)) {
+      target = blocks.find(isCoolBlock);
+      if (!target) { target = { t: "Cooldown", min: 5, k: "p", coach: true, items: [] }; blocks.push(target); }
+    } else {
+      target = blocks.find(b => b.k === chosen.kind && !isCoolBlock(b)) || blocks.find(b => !isCoolBlock(b)) || blocks[blocks.length - 1];
+    }
     if (!target) continue;
     target.items.push(itemDef(ad.id, dose, ad.rest_s ? clamp(ad.rest_s, 10, 180) : 0, ad.priority ? 1 : 0));
     added++;
@@ -466,6 +476,7 @@ export function applyPick(raw, req, candidates) {
     }
   }
 
+  blocks = [...blocks.filter(b => !isCoolBlock(b)), ...blocks.filter(isCoolBlock)];
   for (const b of blocks) b.min = Math.max(1, need(b));
   blocks = trimBlocks(blocks, cap);
   const n = blocks.reduce((a, b) => a + b.items.length, 0);
