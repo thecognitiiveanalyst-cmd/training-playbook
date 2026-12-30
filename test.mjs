@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,startS,sessHasWork,dropWorkout,askDrop,dockUpd,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,startS,sessHasWork,dropWorkout,askDrop,dockUpd,CO_PACKS,CO_DRILLS,co,coPick,calloutSheet,startCallout,stopCallout,openDetail,detPage,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -521,6 +521,58 @@ await check("15 Cancel / delete running workout", () => {
   if (prevLog) st.log[k] = prevLog; else delete st.log[k];
   if (prevNotes) st.notes[k] = prevNotes; else delete st.notes[k];
   prevDone.forEach(([d, v]) => { st.done[d] = v; });
+});
+
+await check("16 Random Callout trainer & offline Adam audio", async () => {
+  const { statSync } = await import("node:fs");
+  const words = ["red", "blue", "green", "yellow", "left", "right", "stop", "back", "one", "two", "three", "four", "ready", "go", "rest", "done"];
+  assert.deepEqual(Object.keys(T.CO_PACKS).sort(), ["colors", "dirs", "nums"]);
+  assert.ok(T.CO_DRILLS.rr_attack && T.CO_DRILLS.rr_call);
+
+  // coPick: 500 draws never repeat 3x in a row, hit all 4 items, allow occasional 2x
+  const items = T.CO_PACKS.colors.items, hist = [], seen = new Set();
+  let twos = 0;
+  for (let i = 0; i < 500; i++) {
+    const pick = T.coPick(items, hist);
+    seen.add(pick.id);
+    if (hist.length >= 2 && hist[hist.length - 1] === pick.id && hist[hist.length - 2] === pick.id) {
+      assert.fail("coPick repeated 3x in a row: " + pick.id);
+    }
+    if (hist.length >= 1 && hist[hist.length - 1] === pick.id) twos++;
+    hist.push(pick.id);
+  }
+  assert.equal(seen.size, 4, "all 4 colors picked");
+  assert.ok(twos > 0, "allows occasional 2x repeat");
+
+  // Entry points rendered properly
+  const wm = T.workoutMain();
+  assert.ok(wm.includes("Empty Workout") && wm.includes("Random Callout") && wm.includes('data-callout="open"'));
+  const atkHtml = T.exHTML(["rr_attack", "8 min · 40s on / 20s off × 8", 0, [40, 20, 8], 1], "2027-01-03", "2");
+  const callHtml = T.exHTML(["rr_call", "5 min · 30s on / 30s off × 5", 0, [30, 30, 5], 1], "2026-12-30", "1");
+  assert.ok(atkHtml.includes('data-callout="rr_attack"'), "rr_attack launches Random Callout");
+  assert.ok(callHtml.includes('data-callout="rr_call"'), "rr_call launches Random Callout");
+  T.openDetail("rr_attack");
+  assert.ok(T.detPage().includes("Open Random Callout") && T.detPage().includes('data-callout="rr_attack"'));
+
+  // All 16 MP3s exist (> 1 KB) and sw.js bumps to pb-v37 precaching all 16
+  for (const w of words) {
+    const sz = statSync(new URL(`audio/${w}.mp3`, import.meta.url)).size;
+    assert.ok(sz > 1000, `audio/${w}.mp3 too small: ${sz}`);
+  }
+  const sw = readFileSync(new URL("sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("'pb-v37'"), "sw.js must be pb-v37");
+  for (const w of words) assert.ok(sw.includes(`'audio/${w}.mp3'`), `sw.js missing audio/${w}.mp3`);
+
+  // Lifecycle: startCallout + stopCallout clean up without errors
+  T.calloutSheet("rr_attack");
+  assert.equal(T.co.pack, "colors");
+  assert.equal(T.co.fmt, "40-20-8");
+  T.startCallout();
+  assert.equal(T.co.on, true);
+  assert.equal(T.co.phase, "lead");
+  T.stopCallout();
+  assert.equal(T.co.on, false);
+  assert.equal(T.co.phase, "idle");
 });
 
 globalThis.fetch = realFetch;

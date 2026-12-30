@@ -411,6 +411,37 @@ body.so .seg.nostar{display:none}
 .ovb .btn+.btn{margin-top:0}
 .ovb .ib{background:var(--card);border:1px solid var(--line);width:46px;height:46px}
 
+/* full-screen random callout */
+.coov{
+  position:fixed;inset:0;z-index:26;
+  background:radial-gradient(640px 560px at 50% 46%,var(--coa,rgba(255,140,87,.14)),transparent 68%),#07080a;
+  display:flex;flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top,0px)) 20px max(24px,env(safe-area-inset-bottom,0px));
+  transition:background .2s var(--ease);
+}
+.coov.rest{--coa:rgba(148,163,184,.12)}
+.cotop{display:flex;align-items:center;gap:8px;width:100%;max-width:520px;margin:0 auto}
+.coph{flex:1;font-family:var(--disp);font-size:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub2)}
+.coclk{font-family:var(--disp);font-size:26px;font-weight:700;letter-spacing:.03em;color:var(--ink);margin-right:4px}
+.cotop .ib{background:var(--card);border:1px solid var(--line);width:42px;height:42px}
+.costage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;width:100%;max-width:520px;margin:0 auto}
+.coword{
+  font-family:var(--disp);font-size:clamp(74px,24vw,128px);font-weight:700;line-height:.95;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--coc,#ff8c57);
+  padding:18px 28px;border-radius:24px;min-width:min(82vw,320px);
+  background:rgba(255,255,255,.035);
+  border:2px solid var(--coc,#ff8c57);
+  box-shadow:0 18px 40px rgba(0,0,0,.55);
+}
+.coword.pop{animation:coPop .22s var(--ease) both}
+.cocue{font-size:clamp(19px,5vw,23px);font-weight:600;color:var(--ink);max-width:34ch;line-height:1.3}
+.cometa{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
+.comutepill{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:var(--f);font-size:13px;font-weight:700}
+.coctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin:0 auto}
+.coctrl .btn+.btn{margin-top:0}
+.co-launch{color:var(--blue)}
+@keyframes coPop{0%{transform:scale(.82);opacity:.45}60%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:1}}
+
 /* feedback + motion keyframes */
 .cf{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:30}
 .cring{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--blue);pointer-events:none;z-index:30}
@@ -431,6 +462,7 @@ body.so .seg.nostar{display:none}
   .bth,.bth2{display:none}
   .toast.show{opacity:1}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.12s!important}
+  .coword.pop{animation:none}
 }
 </style>
 </head>
@@ -481,6 +513,7 @@ body.so .seg.nostar{display:none}
     </div>
   </div>
 </div>
+<div class="coov" id="coov" hidden role="dialog" aria-label="Random Callout"></div>
 <div class="full" id="full" hidden role="dialog"></div>
 <div class="sheet" id="sheet" hidden role="dialog"><div class="panel" id="panel"></div></div>
 
@@ -574,8 +607,8 @@ carry:{n:"Suitcase carry, one side",c:"Lift",s:["One dumbbell in one hand at you
 n_warm:{n:"Neck warm-up",c:"Neck",p:"Right after your Tue/Thu morning walk or mobility. Never in the evening. Edge of the bed + a folded bath towel.",s:["6 slow head turns, alternating sides.","10 gentle half-range nods and 10 gentle look-ups, no weight."]},
 n_ext:{n:"Neck extension",c:"Neck",p:"Stop the set if your jaw clenches, shoulders hike, or you feel sharp or spreading neck pain. Teeth slightly apart, jaw loose.",s:["<b>Weeks 1–2:</b> lie face down with your head off the edge of the bed. Lower slowly (2 s), lift to neutral with a 1 s pause. Never tip your chin up past neutral.","Keep your shoulder blades pulled down away from your ears.","<b>Week 3 on:</b> sit up, loop a folded towel behind your head, pull it gently forward with both hands while you push back to neutral.","2 sets weeks 1–4, then 3 sets. 15–20 reps, 2–3 reps left in the tank.","<b>Months 3–6:</b> stronger towel pull and 3 s lowering, 1–2 reps left."]},
 n_flex:{n:"Lying neck flexion",c:"Neck",s:["<b>Weeks 1–2:</b> lie on your back, shoulders at the edge of the bed, knees bent and relaxed.","Start every rep with a small chin tuck, then curl your chin smoothly toward your chest.","<b>Week 3 on:</b> press gently down on your forehead through a folded towel to add resistance.","2 sets of 12–20 reps throughout."]},
-rr_call:{n:"Call-out reactions",c:"Read + react",p:"Solo: a random-callout app on your phone (search \"reaction trainer\" or \"random color caller\"), set to a call every 2–4 s. Or a partner shouts the calls.",s:["Dribble at the top of the key, eyes up, low stance.","<b>Left / right:</b> attack that elbow into a pull-up or a finish.","<b>Stop:</b> hard two-foot jump stop, freeze 1 s.","<b>Back:</b> two low retreat dribbles, then wait for the next call.","Decide inside one dribble. Late reads are the whole point: get faster, not fancier."]},
-rr_attack:{n:"Read-and-react attack",c:"Read + react",p:"Random-callout app set to colors, one call every 3–5 s. Start on a wing.",s:["<b>Red:</b> drive left, finish.","<b>Blue:</b> drive right, finish.","<b>Green:</b> one-dribble pull-up.","<b>Yellow:</b> retreat two dribbles and reset.","Commit inside one dribble. Two slow nose breaths between reps."]},
+rr_call:{n:"Call-out reactions",c:"Read + react",p:"Built-in Random Callout set to Directions, one call every 2–4 s. Or a partner shouts the calls.",s:["Dribble at the top of the key, eyes up, low stance.","<b>Left / right:</b> attack that elbow into a pull-up or a finish.","<b>Stop:</b> hard two-foot jump stop, freeze 1 s.","<b>Back:</b> two low retreat dribbles, then wait for the next call.","Decide inside one dribble. Late reads are the whole point: get faster, not fancier."]},
+rr_attack:{n:"Read-and-react attack",c:"Read + react",p:"Built-in Random Callout set to Colors, one call every 3–5 s. Start on a wing.",s:["<b>Red:</b> drive left, finish.","<b>Blue:</b> drive right, finish.","<b>Green:</b> one-dribble pull-up.","<b>Yellow:</b> retreat two dribbles and reset.","Commit inside one dribble. Two slow nose breaths between reps."]},
 tired_fin:{n:"Tired finishes",c:"Finishing",p:"Trains the late-game fade: same form when your legs are gone.",s:["Sprint baseline to half court and back.","Pick up the ball and attack right away: finish through contact (lean your shoulder in, wide pro-hop or same-foot same-hand) or rise into a pull-up.","Two slow nose breaths, then go again.","If your form breaks down, slow the sprint, not the finish."]},
 wake_light:{n:"Lamp and chair setup",c:"Morning wake-up",p:"0:00–0:45. Sit down and switch the lamp on right after waking, before messages or any thinking work.",s:["Northstar 10000 lamp 16–24 in away, set above and off to the side. Don't stare into it.","Lumbar cushion against your lower back. Both feet flat on the floor.","Eyes soft or half-open, gaze slightly down at the desk so the light hits without glare."]},
 wake_rib:{n:"Back-of-ribs breathing",c:"Morning wake-up",p:"0:45–3:45. Your anchor: the stretch between your mid-back and shoulder blade. It should feel like a gentle muscle release.",s:["Breathe in slowly through your nose into the back of your ribs. Shoulders stay down.","Rest your attention on the mid-back stretch: when it starts, its peak, and how it softens on each easy exhale.","Don't force the breath or the stretch. Just watch it.","<b>Safety:</b> never arch, twist or puff your chest to make the pull stronger. If it turns sharp, pinching or spreading, move your attention to your feet on the floor."]},
@@ -852,6 +885,8 @@ next:'<path d="M9.5 6l6 6-6 6"/>',
 close:'<path d="M6 6l12 12M18 6L6 18"/>',
 more:'<circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>',
 play:'<path d="M7 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+pause:'<path d="M8 5v14M16 5v14"/>',
+bolt:'<path d="M13 2 4.5 13h6l-1 9 9-11h-6z"/>',
 star:'<path d="M12 3.2l2.6 5.3 5.9.8-4.2 4.1 1 5.8L12 16.4l-5.3 2.8 1-5.8-4.2-4.1 5.9-.8z" fill="currentColor" stroke="none"/>',
 vol:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4"/>',
 mute:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
@@ -904,7 +939,7 @@ function exHTML(it,key,bi,bl,sup){const d=D[it[0]];if(!d)return "";const id=it[0
 dose=bl?doseFor(it,bl,date):it[1],sp=bi==="w"?null:spec(id,dose),isW=!!(sp&&sp.mode==="weight"),adv=isW?advice(id,sp,key):null,rpe=rpeFor(id,date),rest=parseInt(it[2],10)||0,a=setsOf(key,id),
 note=((st.notes[key]||{}).x||{})[id]||"",pl=prevLift(key,id),w=wu(it,isW?sp:null,adv,bl),canRm=edit&&bl&&!/^x/.test(bi);
 let n=0;
-const timer=it[3]&&!it[2]?`<button class="rtl" data-iv="${it[3].join(",")}" data-n="${escA(d.n)}">${svg("play",14)} ${it[3][2]>1?`Interval ${it[3][0]}s / ${it[3][1]}s × ${it[3][2]}`:`Timer ${fmt(it[3][0])}`}</button>`:rest?`<button class="rtl" data-rest="${rest}" data-n="${escA(d.n)}">${svg("clock",16)}Rest Timer: ${dur(rest)}</button>`:isW?`<span class="rtl muted">${svg("clock",16)}Rest Timer: OFF</span>`:"";
+const timer=id in CO_DRILLS?`<button class="rtl co-launch" data-callout="${id}">${svg("bolt",15)} Random Callout · ${CO_PACKS[CO_DRILLS[id].pack].label}${it[3]?` · ${it[3][0]}s / ${it[3][1]}s × ${it[3][2]}`:""}</button>`:it[3]&&!it[2]?`<button class="rtl" data-iv="${it[3].join(",")}" data-n="${escA(d.n)}">${svg("play",14)} ${it[3][2]>1?`Interval ${it[3][0]}s / ${it[3][1]}s × ${it[3][2]}`:`Timer ${fmt(it[3][0])}`}</button>`:rest?`<button class="rtl" data-rest="${rest}" data-n="${escA(d.n)}">${svg("clock",16)}Rest Timer: ${dur(rest)}</button>`:isW?`<span class="rtl muted">${svg("clock",16)}Rest Timer: OFF</span>`:"";
 const table=isW?`<div class="grid gh"><span>Set</span><span>Previous</span><span>Lbs</span><span>Reps</span><span>✓</span></div><div>${rowsOf(a,sp).map(i=>{const x=a[i]||[],t=x[2]||"",p=prevSet(id,key,a,i),c=isOn(a,i,ek),label=t?t.toUpperCase():++n;return `<div class="grid set${c?" on":""}" data-set="${key}|${id}|${i}"><button class="sn ${t}" data-type="${ek}|${i}" aria-label="Set ${label}, change type">${label}</button><span class="prev">${p?`${p[0]?p[0]+" lb":"bw"} × ${p[1]}`:"-"}</span><input inputmode="decimal" aria-label="Set ${label} weight" data-lg="${key}|${id}|${i}|0" value="${escA(x[0]||"")}" placeholder="${p&&p[0]?escA(p[0]):adv.w&&t!=="w"?escA(adv.w)+(adv.up?"+":""):"-"}"><input inputmode="numeric" aria-label="Set ${label} reps" data-lg="${key}|${id}|${i}|1" value="${escA(x[1]||"")}" placeholder="${p?escA(p[1]):t==="w"?"-":sp.hi}"><button class="ck" data-ck="${ek}|${i}" aria-pressed="${c}" aria-label="Set ${label} done"><i>${svg("check",18)}</i></button></div>`}).join("")}</div><button class="btn addset" data-addset="${ek}">+ Add Set</button>`
 :sp?`<div class="grid tg gh"><span>Set</span><span>Target</span><span>✓</span></div><div>${rowsOf(a,sp).map(i=>{const x=a[i]||[],t=x[2]||"",c=isOn(a,i,ek),label=t?t.toUpperCase():++n;return `<div class="grid tg set${c?" on":""}" data-set="${key}|${id}|${i}"><button class="sn ${t}" data-type="${ek}|${i}" aria-label="Set ${label}, change type">${label}</button><span>${esc(sp.each)}</span><button class="ck" data-ck="${ek}|${i}" aria-pressed="${c}" aria-label="Set ${label} done"><i>${svg("check",18)}</i></button></div>`}).join("")}</div><button class="btn addset" data-addset="${ek}">+ Add Set</button>`
 :`<div class="grid tg1 gh"><span>Target</span><span>✓</span></div><div><div class="grid tg1 set${on?" on":""}"><span>${esc(dose)}</span><button class="ck" data-k="${ek}" aria-pressed="${on}" aria-label="Mark ${escA(d.n)} done"><i>${svg("check",18)}</i></button></div></div>`;
@@ -954,7 +989,7 @@ return `<div class="card${isT?" hero":""}"><h3>${esc(s.t)}</h3><p class="meta">$
 const coachCard=()=>`<button class="btn blue coachbtn" data-coach="open">${svg("spark",18)}<span>What should I do today?</span></button>`;
 function workoutMain(){const order=[todayDow,...[1,2,3,4,5,6,0].filter(d=>d!==todayDow)],k=ymd(now);
 const daily=[["w","Wake-up · 5 min",WAKE.items],["h","Hips, posture + breathing",HIPS.filter(it=>hipDay(it,todayDow))]];
-return `<h2 class="sec">Quick Start</h2><button class="btn" data-empty>${svg("plus",16)}<span>Start Empty Workout</span></button><div style="height:10px"></div>${coachCard()}
+return `<h2 class="sec">Quick Start</h2><div class="two"><button class="btn" data-empty>${svg("plus",16)}<span>Empty Workout</span></button><button class="btn" data-callout="open">${svg("bolt",16)}<span>Random Callout</span></button></div><div style="height:10px"></div>${coachCard()}
 <h2 class="sec">Routines</h2><div class="two"><button class="btn" data-nav="drills">Exercises</button><button class="btn" data-nav="info">Plan guide</button></div>
 <div class="chips" style="margin-top:10px"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button></div>
 ${folder("f:week","This week",7,order.map(dayCard).join(""))}
@@ -1005,7 +1040,7 @@ function sheet(html){const wrapped=/^\s*<h3>/.test(html)?html.replace(/^\s*<h3>(
 const closeSheet=()=>{$("sheet").hidden=true};
 function detPage(){const id=det.id,d=D[id],days=Object.keys(st.log).filter(k=>(st.log[k][id]||[]).some(x=>x&&(x[1]||x[3])&&x[2]!=="x")).sort().reverse(),done=[...new Set([...days,...Object.keys(st.done).filter(x=>x.split(":")[2]===id).map(x=>x.split(":")[0]),...Object.keys(st.notes).filter(k=>st.notes[k].x&&st.notes[k].x[id])])].sort().reverse(),all=days.flatMap(k=>st.log[k][id].filter(x=>x&&x[1]&&x[2]!=="x"&&x[2]!=="w"));
 const heavy=Math.max(0,...all.map(x=>+x[0]||0)),best=all.reduce((b,x)=>(+x[0]||0)*(+x[1]||0)>(b?(+b[0]||0)*(+b[1]||0):0)?x:b,null);
-const body=det.tab==="how"?`<div class="how">${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(id)}</div>`
+const body=det.tab==="how"?`<div class="how">${id in CO_DRILLS?`<button class="btn blue" data-callout="${id}" style="margin-bottom:14px">${svg("bolt",16)}<span>Open Random Callout</span></button>`:""}${d.p?`<p>${d.p}</p>`:""}<ol>${d.s.map(x=>`<li>${x}</li>`).join("")}</ol>${vids(id)}</div>`
 :det.tab==="hist"?done.slice(0,30).map(k=>`<div class="kv" style="display:block;padding:10px 0"><b>${fdate(k)}</b><p class="muted">${(st.log[k]?.[id]||[]).filter(x=>x&&(x[1]||x[3])&&x[2]!=="x").map(x=>`${x[1]?`${x[0]?esc(x[0])+" lb":"bw"} × ${esc(x[1])}`:"✓"}${x[2]==="w"?" (W)":x[2]?" ("+x[2].toUpperCase()+")":""}`).join(", ")||"checked off"}</p>${st.notes[k]?.x?.[id]?`<p class="muted">${esc(st.notes[k].x[id])}</p>`:""}</div>`).join("")||`<p class="muted">Nothing logged yet.</p>`
 :`<div class="kv"><span>Times done</span><span>${done.length}</span></div><div class="kv"><span>Heaviest weight</span><span>${heavy?heavy+" lb":"–"}</span></div><div class="kv"><span>Best set</span><span>${best?`${best[0]?esc(best[0])+" lb":"bw"} × ${esc(best[1])}`:"–"}</span></div><div class="kv"><span>Last time</span><span>${done[0]?fdate(done[0]):"–"}</span></div>`;
 const pf=(st.prefs&&st.prefs[id])||{};
@@ -1105,7 +1140,14 @@ if(x.cal){calM+=+x.cal;render();return}
 if(x.scroll){$(x.scroll)?.scrollIntoView({behavior:"smooth"});return}
 if(x.shut){st.shut[x.shut]=!(st.shut[x.shut]??b.getAttribute("aria-expanded")==="false");save();render();return}
 if(x.jump!=null){const W=workout();st.shut[shutId(W,x.jump)]=false;save();render();$("b"+x.jump)?.scrollIntoView({behavior:"smooth"});return}
-if(x.timers!=null){sheet(`<h3>Timers</h3><div class="chips">${[30,60,90,120,180].map(s=>`<button class="chip" data-rest="${s}">${fmt(s)}</button>`).join("")}</div><button class="opt" data-mute><b>${svg(st.mute?"mute":"vol",18)}</b>${st.mute?"Sounds: Muted (tap to unmute)":"Sounds: On (tap to mute)"}</button>${ph.length?`<button class="opt" data-full>Show timer full screen</button><button class="opt red" data-stop>Stop timer</button>`:""}${st.sess?`<button class="opt red" data-dropw><b>${svg("close",18)}</b>Cancel running workout</button>`:""}<button class="opt" data-mv="-1">Previous exercise</button><button class="opt" data-mv="1">Next exercise</button>`);return}
+if(x.timers!=null){sheet(`<h3>Timers</h3><div class="chips">${[30,60,90,120,180].map(s=>`<button class="chip" data-rest="${s}">${fmt(s)}</button>`).join("")}</div><button class="opt" data-mute><b>${svg(st.mute?"mute":"vol",18)}</b>${st.mute?"Sounds: Muted (tap to unmute)":"Sounds: On (tap to mute)"}</button><button class="opt" data-callout="open"><b>${svg("bolt",18)}</b>Random Callout</button>${ph.length?`<button class="opt" data-full>Show timer full screen</button><button class="opt red" data-stop>Stop timer</button>`:""}${st.sess?`<button class="opt red" data-dropw><b>${svg("close",18)}</b>Cancel running workout</button>`:""}<button class="opt" data-mv="-1">Previous exercise</button><button class="opt" data-mv="1">Next exercise</button>`);return}
+if(x.callout!=null){calloutSheet(x.callout==="open"?null:x.callout);return}
+if(x.coPack){co.pack=x.coPack;co.title=CO_PACKS[co.pack].label+" Callout";calloutSheet();return}
+if(x.coPace){co.pace=x.coPace;calloutSheet();return}
+if(x.coFmt){co.fmt=x.coFmt;calloutSheet();return}
+if(x.coCues!=null){co.cues=!co.cues;calloutSheet();return}
+if(x.coTest!=null){if(st.mute)toast("Sounds are muted — tap Unmute to hear Adam");else{const list=CO_PACKS[co.pack].items;playVoice(list[Math.floor(Math.random()*list.length)].id)}return}
+if(x.coAct){const v=x.coAct;if(v==="start")startCallout();else if(v==="pause")pauseCallout();else if(v==="next")nextCallout();else if(v==="stop")stopCallout();return}
 if(x.rest){closeSheet();startRest(+x.rest,x.n||"");return}
 if(x.full!=null||b.id==="rtime"){closeSheet();if(ph.length){ovHide=false;showOv()}return}
 if(x.stop!=null){closeSheet();stopT();return}
@@ -1140,7 +1182,7 @@ let ac=null;
 function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 const CUE={go:[[880,.14],[880,.14]],rest:[[440,.35]],done:[[880,.12],[880,.12],[1320,.4]],seg:[[660,.2],[990,.35]]};
 const VIB={go:[120,80,120],rest:[300],done:[200,100,200,100,400],seg:[400,150,400]};
-function toggleMute(){st.mute=!st.mute;save();const ovM=$("omute");if(ovM){ovM.setAttribute("aria-pressed",String(!!st.mute));ovM.setAttribute("aria-label",st.mute?"Unmute sounds":"Mute sounds");ovM.innerHTML=svg(st.mute?"mute":"vol",20)}render();toast(st.mute?"Sounds muted":"Sounds on")}
+function toggleMute(){st.mute=!st.mute;save();const ovM=$("omute");if(ovM){ovM.setAttribute("aria-pressed",String(!!st.mute));ovM.setAttribute("aria-label",st.mute?"Unmute sounds":"Mute sounds");ovM.innerHTML=svg(st.mute?"mute":"vol",20)}if(co.on)coDraw();else if(!$("sheet").hidden&&$("panel").querySelector("h3")?.textContent==="Random Callout")calloutSheet();render();toast(st.mute?"Sounds muted":"Sounds on")}
 function cue(k){try{navigator.vibrate&&navigator.vibrate(VIB[k])}catch(e){}if(st.mute||!ac)return;let t=ac.currentTime+.02;for(const[f,d]of CUE[k]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type="square";g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);t+=d+.08}}
 function nextSet(sid){document.querySelectorAll(".set.next").forEach(e=>e.classList.remove("next"));const r=[...document.querySelectorAll(`.set[data-set^="${sid}|"]`)].find(e=>!e.classList.contains("on"));if(r){r.classList.add("next");r.scrollIntoView({behavior:"smooth",block:"center"})}}
 function toast(m){let t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=m;t.classList.remove("show");void t.offsetWidth;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3400)}
@@ -1157,7 +1199,7 @@ let ph=[],pi=0,pend=0,tick=null;
 let ovHide=false,doneT=null,phEnd=null;
 function showOv(){const m=$("omute");if(m){m.setAttribute("aria-pressed",String(!!st.mute));m.setAttribute("aria-label",st.mute?"Unmute sounds":"Mute sounds");m.classList.toggle("muted-on",!!st.mute);m.innerHTML=svg(st.mute?"mute":"vol",20)}$("ov").hidden=ovHide||!ph.length}
 function startIv(on,off,r,name,quiet,end,hide){const p=[];for(let i=1;i<=r;i++){p.push({l:r>1?`Go ${i}/${r}`:name,s:on,c:quiet?"rest":"go"});if(off&&i<r)p.push({l:`Rest ${i}/${r}`,s:off,c:"rest"})}runPh(p,r>1?name:"",quiet,end,hide)}
-function runPh(p,sub,quiet,end,hide){clearTimeout(doneT);ovHide=!!hide;$("ovn").textContent=sub;ph=p;phEnd=end||null;pi=0;pend=Date.now()+ph[0].s*1000;cue(quiet?"rest":"go");clearInterval(tick);tick=setInterval(upd,250);upd();dockUpd()}
+function runPh(p,sub,quiet,end,hide){if(co.on)stopCallout();clearTimeout(doneT);ovHide=!!hide;$("ovn").textContent=sub;ph=p;phEnd=end||null;pi=0;pend=Date.now()+ph[0].s*1000;cue(quiet?"rest":"go");clearInterval(tick);tick=setInterval(upd,250);upd();dockUpd()}
 // Rest runs in the bottom bar so the set table stays usable; tap the time for the full screen.
 function startRest(s,name,end){startIv(s,0,1,"Rest",true,end,true);$("ovn").textContent=name||""}
 function adjust(n){if(!ph.length)return;const p=ph[pi]={...ph[pi]};p.s=Math.max(1,p.s+n);pend+=n*1000;upd()}
@@ -1177,19 +1219,165 @@ else if(i<0){i=L.findIndex(undone);if(i<0)i=0;if(d<0)i=Math.max(0,i-1)}else i=Ma
 curK=L[i];st.shut[shutId(W,curK.split(":")[0])]=false;save();render();
 document.querySelector(`[data-row="${curK}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})}
 
+/* ---------- random callout (offline ElevenLabs Adam voice MP3s) ---------- */
+const CO_PACKS={
+  colors:{label:"Colors",items:[
+    {id:"red",t:"Red",c:"#ef4444",cue:"Drive left, finish"},
+    {id:"blue",t:"Blue",c:"#3b82f6",cue:"Drive right, finish"},
+    {id:"green",t:"Green",c:"#22c55e",cue:"One-dribble pull-up"},
+    {id:"yellow",t:"Yellow",c:"#eab308",cue:"Retreat 2 dribbles, reset"}
+  ]},
+  dirs:{label:"Directions",items:[
+    {id:"left",t:"Left",c:"#ff8c57",cue:"Attack left elbow · pull-up or finish"},
+    {id:"right",t:"Right",c:"#3b82f6",cue:"Attack right elbow · pull-up or finish"},
+    {id:"stop",t:"Stop",c:"#ef4444",cue:"Hard 2-foot jump stop · freeze 1 s"},
+    {id:"back",t:"Back",c:"#f5b841",cue:"Two low retreat dribbles, reset"}
+  ]},
+  nums:{label:"Numbers",items:[
+    {id:"one",t:"1",c:"#ff8c57",cue:"Call 1"},
+    {id:"two",t:"2",c:"#3b82f6",cue:"Call 2"},
+    {id:"three",t:"3",c:"#22c55e",cue:"Call 3"},
+    {id:"four",t:"4",c:"#eab308",cue:"Call 4"}
+  ]}
+};
+const CO_PACES={"1.5-3":[1.5,3,"1.5–3 s"],"2-4":[2,4,"2–4 s"],"3-5":[3,5,"3–5 s"],"4-6":[4,6,"4–6 s"]};
+const CO_FORMATS={cont:{label:"Continuous",on:0,off:0,rounds:0},"30-30-5":{label:"30/30 × 5",on:30,off:30,rounds:5},"40-20-8":{label:"40/20 × 8",on:40,off:20,rounds:8},"45-15-6":{label:"45/15 × 6",on:45,off:15,rounds:6}};
+const CO_DRILLS={rr_attack:{pack:"colors",pace:"3-5",fmt:"40-20-8",title:"Read-and-react attack"},rr_call:{pack:"dirs",pace:"2-4",fmt:"30-30-5",title:"Call-out reactions"}};
+const co={pack:"colors",pace:"3-5",fmt:"40-20-8",cues:true,title:"Random Callout",on:false,paused:false,phase:"idle",round:1,rounds:0,count:0,cur:null,hist:[],phaseEnd:0,nextAt:0,t0:0,pauseLeft:0,nextLeft:0,leadStep:0,iv:null,popSeq:0};
+const coBuf={};let coSrc=null,coEl=null;
+function coPick(items,hist){
+  if(!items||!items.length)return null;
+  const h=hist||[],avoid=h.length>=2&&h[h.length-1]===h[h.length-2]?h[h.length-1]:null;
+  const pool=avoid&&items.length>1?items.filter(it=>it.id!==avoid):items;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+const coRgb=hex=>{const n=parseInt(String(hex||"#ff8c57").slice(1),16);return `${(n>>16)&255},${(n>>8)&255},${n&255}`};
+function preloadVoice(words){
+  if(!ac||typeof ac.decodeAudioData!=="function"||typeof fetch!=="function")return;
+  [...new Set(words)].forEach(w=>{if(!w||coBuf[w])return;fetch(`audio/${w}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(b=>b?ac.decodeAudioData(b):null).then(d=>{if(d)coBuf[w]=d}).catch(()=>{})});
+}
+function stopVoice(){
+  try{if(coSrc){coSrc.stop();coSrc=null}}catch(e){}
+  try{if(coEl){coEl.pause();coEl.currentTime=0;coEl=null}}catch(e){}
+}
+function playVoice(w){
+  try{navigator.vibrate&&navigator.vibrate([70])}catch(e){}
+  if(st.mute||!w)return;
+  stopVoice();
+  if(coBuf[w]&&ac&&typeof ac.createBufferSource==="function"){
+    try{const s=ac.createBufferSource();s.buffer=coBuf[w];s.connect(ac.destination);s.start();coSrc=s;return}catch(e){}
+  }
+  try{const a=new Audio(`audio/${w}.mp3`);coEl=a;a.play().catch(()=>{});preloadVoice([w])}catch(e){}
+}
+function calloutSheet(presetId){
+  if(presetId&&CO_DRILLS[presetId]){const pr=CO_DRILLS[presetId];co.pack=pr.pack;co.pace=pr.pace;co.fmt=pr.fmt;co.title=pr.title}
+  preloadVoice([...CO_PACKS[co.pack].items.map(it=>it.id),"ready","go","rest","done"]);
+  const packChips=Object.entries(CO_PACKS).map(([k,v])=>`<button class="chip" data-co-pack="${k}" aria-pressed="${co.pack===k}">${v.label}</button>`).join("");
+  const paceChips=Object.entries(CO_PACES).map(([k,v])=>`<button class="chip" data-co-pace="${k}" aria-pressed="${co.pace===k}">${v[2]}</button>`).join("");
+  const fmtChips=Object.entries(CO_FORMATS).map(([k,v])=>`<button class="chip" data-co-fmt="${k}" aria-pressed="${co.fmt===k}">${v.label}</button>`).join("");
+  sheet(`<h3>Random Callout</h3><div class="crow"><span>Pack</span><div class="chips">${packChips}</div></div><div class="crow"><span>Cadence</span><div class="chips">${paceChips}</div></div><div class="crow"><span>Format</span><div class="chips">${fmtChips}</div></div><div class="chips" style="margin-top:8px"><button class="chip" data-co-cues aria-pressed="${co.cues}">Show move cues</button><button class="chip" data-co-test>${svg("vol",15)} Test voice</button></div>${st.mute?`<p class="cmsg" style="margin:8px 0">Sounds are muted. <button class="tx" data-mute style="display:inline;padding:0;margin-left:4px">Unmute</button></p>`:""}<button class="btn blue" data-co-act="start" style="margin-top:10px">${svg("bolt",16)}<span>Start Callout</span></button>`);
+}
+function coNextDelay(){const[lo,hi]=CO_PACES[co.pace]||[3,5];return(lo+Math.random()*(hi-lo))*1000}
+function coFireCall(){
+  const it=coPick(CO_PACKS[co.pack].items,co.hist);if(!it)return;
+  co.cur=it;co.hist.push(it.id);if(co.hist.length>6)co.hist.shift();
+  co.count++;co.popSeq++;co.nextAt=Date.now()+coNextDelay();
+  playVoice(it.id);coDraw(true);
+}
+function coDraw(pop){
+  const el=$("coov");if(!el)return;
+  if(!co.on){el.hidden=true;return}
+  el.hidden=false;
+  const f=CO_FORMATS[co.fmt]||CO_FORMATS.cont,nowMs=Date.now();
+  const isRest=co.phase==="rest",isLead=co.phase==="lead",isDone=co.phase==="done";
+  const accent=isRest?"#94a3b8":isDone?"#34d399":isLead?"#ff8c57":(co.cur?co.cur.c:"#ff8c57");
+  el.className="coov"+(isRest?" rest":"");
+  el.style.setProperty("--coc",accent);
+  el.style.setProperty("--coa",`rgba(${coRgb(accent)},${isRest?.12:.22})`);
+  const leftSec=co.paused?Math.ceil(co.pauseLeft/1000):Math.max(0,Math.ceil((co.phaseEnd-nowMs)/1000));
+  const clk=isDone?"0:00":isLead?String(Math.max(1,leftSec)):f.rounds?fmt(leftSec):fmt(Math.floor(((co.paused?co.pauseLeft:nowMs)-co.t0)/1000));
+  const phaseLbl=isLead?"Get ready":isRest?`Rest ${co.round}/${f.rounds}`:isDone?"Session complete":f.rounds?`Round ${co.round}/${f.rounds}`:esc(co.title);
+  const word=isLead?String(Math.max(1,leftSec)):isRest?"REST":isDone?"DONE":co.cur?co.cur.t:"GO";
+  const cueTxt=isLead?"Eyes up, low stance":isRest?"2 slow nose breaths":isDone?`${co.count} calls completed`:co.cues&&co.cur?co.cur.cue:"";
+  const meta=isDone?`${CO_PACKS[co.pack].label} · ${CO_PACES[co.pace][2]}`:`${CO_PACKS[co.pack].label} · ${CO_PACES[co.pace][2]} · ${co.count} call${co.count===1?"":"s"}`;
+  const mutePill=st.mute?`<button class="comutepill" data-mute>${svg("mute",15)}<span>Voice muted — tap to unmute</span></button>`:"";
+  const controls=isDone?`<button class="btn blue" data-co-act="start" style="grid-column:span 2">Run again</button><button class="btn grey" data-co-act="stop">Close</button>`
+    :`<button class="btn grey" data-co-act="pause">${svg(co.paused?"play":"pause",16)}<span>${co.paused?"Resume":"Pause"}</span></button><button class="btn blue" data-co-act="next"${isRest||isLead?" disabled":""}>Next</button><button class="btn red" data-co-act="stop">Stop</button>`;
+  el.innerHTML=`<div class="cotop"><span class="coph">${phaseLbl}</span><span class="coclk" aria-live="off">${clk}</span><button class="ib${st.mute?" muted-on":""}" id="comute" data-mute aria-pressed="${!!st.mute}" aria-label="${st.mute?"Unmute sounds":"Mute sounds"}">${svg(st.mute?"mute":"vol",18)}</button><button class="ib" data-co-act="stop" aria-label="Close">${svg("close",18)}</button></div><div class="costage">${mutePill}<div class="coword${pop?" pop":""}" aria-live="assertive">${esc(word)}</div>${cueTxt?`<div class="cocue">${esc(cueTxt)}</div>`:""}<div class="cometa">${meta}</div></div><div class="coctrl">${controls}</div>`;
+}
+function coTick(){
+  if(!co.on||co.paused||co.phase==="done")return;
+  const nowMs=Date.now(),f=CO_FORMATS[co.fmt]||CO_FORMATS.cont;
+  if(co.phase==="lead"){
+    const left=Math.ceil((co.phaseEnd-nowMs)/1000);
+    if(left<=0){
+      co.phase="go";co.round=1;co.t0=nowMs;co.phaseEnd=f.rounds?nowMs+f.on*1000:0;co.nextAt=nowMs+800;co.cur=null;
+      playVoice("go");coDraw(true);return;
+    }
+    if(left!==co.leadStep){co.leadStep=left;coDraw(true)}
+    return;
+  }
+  if(co.phase==="go"){
+    if(f.rounds&&nowMs>=co.phaseEnd){
+      if(co.round>=f.rounds){co.phase="done";playVoice("done");clearInterval(co.iv);co.iv=null;coDraw(true);return}
+      if(f.off>0){co.phase="rest";co.phaseEnd=nowMs+f.off*1000;playVoice("rest");coDraw(true);return}
+      co.round++;co.phaseEnd=nowMs+f.on*1000;co.nextAt=nowMs+800;playVoice("go");coDraw(true);return;
+    }
+    if(nowMs>=co.nextAt){coFireCall();return}
+    const clk=$("coov")?.querySelector(".coclk");if(clk)clk.textContent=f.rounds?fmt(Math.max(0,Math.ceil((co.phaseEnd-nowMs)/1000))):fmt(Math.floor((nowMs-co.t0)/1000));
+    return;
+  }
+  if(co.phase==="rest"){
+    if(nowMs>=co.phaseEnd){co.round++;co.phase="go";co.phaseEnd=nowMs+f.on*1000;co.nextAt=nowMs+800;co.cur=null;playVoice("go");coDraw(true);return}
+    const clk=$("coov")?.querySelector(".coclk");if(clk)clk.textContent=fmt(Math.max(0,Math.ceil((co.phaseEnd-nowMs)/1000)));
+  }
+}
+function startCallout(){
+  if(ph.length)stopT();
+  closeSheet();stopVoice();clearInterval(co.iv);
+  preloadVoice([...CO_PACKS[co.pack].items.map(it=>it.id),"ready","go","rest","done"]);
+  const f=CO_FORMATS[co.fmt]||CO_FORMATS.cont,nowMs=Date.now();
+  co.on=true;co.paused=false;co.phase="lead";co.round=1;co.rounds=f.rounds;co.count=0;co.cur=null;co.hist=[];
+  co.t0=nowMs;co.phaseEnd=nowMs+3000;co.leadStep=3;co.nextAt=0;co.pauseLeft=0;co.nextLeft=0;
+  playVoice("ready");lock();coDraw(true);
+  co.iv=setInterval(coTick,120);
+}
+function pauseCallout(){
+  if(!co.on||co.phase==="done")return;
+  const nowMs=Date.now(),f=CO_FORMATS[co.fmt]||CO_FORMATS.cont;
+  if(!co.paused){
+    co.paused=true;stopVoice();
+    co.pauseLeft=f.rounds||co.phase==="lead"?Math.max(0,co.phaseEnd-nowMs):nowMs;
+    co.nextLeft=Math.max(0,co.nextAt-nowMs);
+  }else{
+    co.paused=false;
+    if(f.rounds||co.phase==="lead")co.phaseEnd=nowMs+co.pauseLeft;
+    else co.t0=nowMs-(co.pauseLeft-co.t0);
+    co.nextAt=nowMs+co.nextLeft;
+  }
+  coDraw(false);
+}
+function nextCallout(){if(!co.on||co.phase!=="go")return;co.paused=false;coFireCall()}
+function stopCallout(){
+  clearInterval(co.iv);co.iv=null;stopVoice();
+  co.on=false;co.paused=false;co.phase="idle";co.cur=null;
+  const el=$("coov");if(el){el.hidden=true;el.innerHTML=""}
+  if(!st.sess){try{wl&&wl.release()}catch(e){}}
+}
+
 /* ---------- workout clock: counts up from Start and buzzes at every block change ---------- */
 let stick=null,wl=null;
 const sessPlan=()=>st.sess.x!=null?{t:BONUS[st.sess.x].t,blocks:[BONUS[st.sess.x]]}:sess(st.sess.dw);
-async function lock(){try{if(navigator.wakeLock&&st.sess&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
+async function lock(){try{if(navigator.wakeLock&&(st.sess||co.on)&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
 function startS(quiet){const b=isBonus()?+view[1]:null;st.sess={k:ymd(b==null?dateFor(sel):now),dw:b==null?sel:todayDow,t0:Date.now(),b:0};if(b!=null)st.sess.x=b;save();cue("go");lock();runS()}
-function endS(){delete st.sess;save();clearInterval(stick);stick=null;try{wl&&wl.release()}catch(e){}}
+function endS(){delete st.sess;save();clearInterval(stick);stick=null;if(!co.on){try{wl&&wl.release()}catch(e){}}}
 function sessHasWork(s){if(!s)return false;const k=s.k,b=s.x!=null;
 if(Object.keys(st.done).some(d=>{const p=d.split(":");return p[0]===k&&(b?p[1]==="x"+s.x:/^(\d+|z)$/.test(p[1]))}))return true;
 const dayLog=st.log[k];if(!dayLog)return false;
 const bIds=b?new Set(BONUS[s.x].items.map(it=>it[0])):null;
 return Object.entries(dayLog).some(([id,a])=>(b?bIds.has(id):!isDailyOnlyLog(k,id))&&Array.isArray(a)&&a.some(x=>x&&x[2]!=="x"&&(x[1]||x[3])))}
 function dropWorkout(mode){const s=st.sess;if(!s)return;const k=s.k,b=s.x!=null,o=st.day&&st.day[k];
-stopT();endS();
+stopT();if(co.on)stopCallout();endS();
 if(mode==="wipe"){
 Object.keys(st.done).forEach(d=>{const p=d.split(":");if(p[0]===k&&(b?p[1]==="x"+s.x:/^(\d+|z)$/.test(p[1])))delete st.done[d]});
 if(st.log[k]){const bIds=b?new Set(BONUS[s.x].items.map(it=>it[0])):null;
@@ -1265,7 +1453,7 @@ catch(e){gh.msg=e==="not-configured"?"Waiting on Google Health OAuth keys.":"Cou
 document.addEventListener("submit",e=>{if(e.target.id==="sin"){e.preventDefault();syncMsg="Sending…";const v=$("sem").value.trim();renderSync();sendLink(v)}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&au)pull()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lock();upd();sessUpd()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("sheet").hidden)closeSheet();else if(pages.length)closePage();else if(!$("ov").hidden){ovHide=true;$("ov").hidden=true}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("coov").hidden)stopCallout();else if(!$("sheet").hidden)closeSheet();else if(pages.length)closePage();else if(!$("ov").hidden){ovHide=true;$("ov").hidden=true}}});
 if(st.sess){if(st.sess.k!==ymd(now)){delete st.sess;save()}else runS()}
 // A running workout reopens where you left it.
 if(st.sess&&!location.hash){sel=st.sess.dw;history.replaceState(null,"",location.pathname+(st.sess.x!=null?"#b"+st.sess.x:"#log"))}

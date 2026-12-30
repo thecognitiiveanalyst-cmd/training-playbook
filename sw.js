@@ -1,6 +1,10 @@
 ﻿// Offline: serve from cache, refresh the cache in the background (bump V to force a clean cache).
-const V = 'pb-v36';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'pb-v37';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  'audio/red.mp3', 'audio/blue.mp3', 'audio/green.mp3', 'audio/yellow.mp3',
+  'audio/left.mp3', 'audio/right.mp3', 'audio/stop.mp3', 'audio/back.mp3',
+  'audio/one.mp3', 'audio/two.mp3', 'audio/three.mp3', 'audio/four.mp3',
+  'audio/ready.mp3', 'audio/go.mp3', 'audio/rest.mp3', 'audio/done.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))));
