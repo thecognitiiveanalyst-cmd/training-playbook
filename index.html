@@ -258,9 +258,10 @@ body.so .seg.nostar{display:none}
 .safe{padding-bottom:env(safe-area-inset-bottom,0px);background:rgba(17,19,23,.92)}
 .resume{background:rgba(17,19,23,.94);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:8px 0 0}
 .resume p{color:var(--sub2);font-size:13px;font-weight:600}
-.resume div{display:grid;grid-template-columns:1fr 1fr}
+.resume div{display:grid;grid-template-columns:1fr 1fr 1fr}
 .resume button{min-height:42px;font-weight:700;color:var(--blue)}
-.resume button+button{color:var(--f)}
+.resume button.mid{color:var(--ink)}
+.resume button.red{color:var(--f)}
 .tabs{
   display:grid;grid-template-columns:repeat(3,1fr);
   max-width:640px;margin:0 auto;
@@ -943,7 +944,7 @@ return `<div class="title"><h2>${esc(s.t)}</h2><p>${DL[dd.getDay()]}, ${fday(dd)
 <div class="chips"><button class="chip" data-so aria-pressed="${!!st.so}">★ 20-min only</button>${day?`<button class="chip" data-ed="${edit?"off":"on"}" aria-pressed="${edit}">${edit?"Done editing":"Edit routine"}</button>`:""}${o?`<button class="chip" data-co="back">Back to normal plan</button>`:""}</div>
 ${edit&&day?editHTML(W):""}${o&&o.why?`<div class="banner"><b>Coach's plan</b>${esc(o.why)}</div>`:""}${isGym&&wn>0?`<div class="banner">Week ${wn}${isDeload(dd)?" · deload week: one fewer set on each main lift":` · deload in ${5-wn%5} week${5-wn%5>1?"s":""}`}</div>`:""}${day?lastHTML(key):""}${s.note?`<div class="banner">${s.note}</div>`:""}${strip}
 ${day&&morning()&&!edit?dailyHTML("w",key):""}${preBlocks}${day&&!edit?dailyHTML("h",key):""}${postBlocks}${day&&!edit?notesHTML(key)+(morning()?"":dailyHTML("w",key)):""}
-<div class="foot">${day?`<button class="btn blue" data-addex>+ Add Exercise</button>${W.key===ymd(now)?`<button class="btn" data-coach="open">What should I do today?</button>`:""}`:""}${running()?`<button class="btn red" id="dropw">Discard Workout</button>`:""}</div>`}
+<div class="foot">${day?`<button class="btn blue" data-addex>+ Add Exercise</button>${W.key===ymd(now)?`<button class="btn" data-coach="open">What should I do today?</button>`:""}`:""}${running()?`<button class="btn red" data-dropw>Cancel / Delete Workout</button>`:""}</div>`}
 
 /* ---------- tabs ---------- */
 const names=items=>items.map(it=>D[it[0]]?D[it[0]].n:"").filter(Boolean).join(", ");
@@ -1021,11 +1022,11 @@ function createPage(){return pageBar("Create Exercise",`<button class="tx" data-
 function pickAdd(){let p=myDay(sel);if(!p)p=st.plan[sel]={t:"New workout",court:"",note:"",blocks:[]};if(!p.blocks.length)p.blocks.push({t:"Workout",min:45,k:"b",items:[]});const bl=p.blocks[pk.bi??p.blocks.length-1]||p.blocks[p.blocks.length-1],typed=clean(pk.dose),n=pk.sel.length;
 pk.sel.forEach(id=>bl.items.push([id,typed||D[id].d||(D[id].c==="Lift"?"3 × 10":"as planned")]));save();pages=[];$("full").innerHTML="";render();toast(n>1?`Added ${n} exercises`:"Added "+D[bl.items[bl.items.length-1][0]].n)}
 function finishPage(){if(!st.sess)return "";const k=st.sess.k,W=st.sess.x!=null?{bonus:st.sess.x,key:k,s:{blocks:[BONUS[st.sess.x]]}}:{bonus:null,key:k,s:sess(st.sess.dw)},t=totals(W);
-return pageBar("Save Workout",backBtn,`<button class="btn blue sm" id="savew">Save</button>`)+`<div class="scroll"><h2 style="font-size:20px">${esc(sessPlan().t)}</h2><div class="fstats" style="margin-top:12px"><div><small>Duration</small>${dur(Math.round((Date.now()-st.sess.t0)/1000))}</div><div><small>Volume</small>${num(t.vol)} lb</div><div><small>Sets</small>${t.sets}</div></div>${notesHTML(k)}</div>`}
+return pageBar("Save Workout",backBtn,`<button class="btn blue sm" id="savew">Save</button>`)+`<div class="scroll"><h2 style="font-size:20px">${esc(sessPlan().t)}</h2><div class="fstats" style="margin-top:12px"><div><small>Duration</small>${dur(Math.round((Date.now()-st.sess.t0)/1000))}</div><div><small>Volume</small>${num(t.vol)} lb</div><div><small>Sets</small>${t.sets}</div></div>${notesHTML(k)}<button class="btn red" data-dropw style="margin-top:20px">Cancel / Delete Workout</button></div>`}
 
 /* ---------- render ---------- */
-function dockUpd(){const r=$("resume"),show=!!st.sess&&!running()&&!logging();r.hidden=!show;
-if(show)r.innerHTML=`<p>Workout in Progress · <span id="rdur"></span></p><div><button data-resume>▶ Resume</button><button id="finr">Finish</button></div>`;
+function dockUpd(){const r=$("resume"),show=!!st.sess&&!running();r.hidden=!show;
+if(show)r.innerHTML=`<p>Workout in Progress · <span id="rdur"></span></p><div><button data-resume>▶ Resume</button><button class="mid" id="finr">Finish</button><button class="red" data-dropw>Cancel</button></div>`;
 $("tabs").hidden=logging();document.documentElement.style.setProperty("--dock",$("dock").offsetHeight+"px")}
 function render(){applyPlan();view=route();const L=logging(),kv=view+(view==="log"?sel:""),moved=kv!==lastV;if(moved){lastV=kv;edit=false}
 if(L){$("bar").innerHTML=logBar(workout());$("main").innerHTML=logMain()}
@@ -1104,7 +1105,7 @@ if(x.cal){calM+=+x.cal;render();return}
 if(x.scroll){$(x.scroll)?.scrollIntoView({behavior:"smooth"});return}
 if(x.shut){st.shut[x.shut]=!(st.shut[x.shut]??b.getAttribute("aria-expanded")==="false");save();render();return}
 if(x.jump!=null){const W=workout();st.shut[shutId(W,x.jump)]=false;save();render();$("b"+x.jump)?.scrollIntoView({behavior:"smooth"});return}
-if(x.timers!=null){sheet(`<h3>Timers</h3><div class="chips">${[30,60,90,120,180].map(s=>`<button class="chip" data-rest="${s}">${fmt(s)}</button>`).join("")}</div><button class="opt" data-mute><b>${svg(st.mute?"mute":"vol",18)}</b>${st.mute?"Sounds: Muted (tap to unmute)":"Sounds: On (tap to mute)"}</button>${ph.length?`<button class="opt" data-full>Show timer full screen</button><button class="opt red" data-stop>Stop timer</button>`:""}<button class="opt" data-mv="-1">Previous exercise</button><button class="opt" data-mv="1">Next exercise</button>`);return}
+if(x.timers!=null){sheet(`<h3>Timers</h3><div class="chips">${[30,60,90,120,180].map(s=>`<button class="chip" data-rest="${s}">${fmt(s)}</button>`).join("")}</div><button class="opt" data-mute><b>${svg(st.mute?"mute":"vol",18)}</b>${st.mute?"Sounds: Muted (tap to unmute)":"Sounds: On (tap to mute)"}</button>${ph.length?`<button class="opt" data-full>Show timer full screen</button><button class="opt red" data-stop>Stop timer</button>`:""}${st.sess?`<button class="opt red" data-dropw><b>${svg("close",18)}</b>Cancel running workout</button>`:""}<button class="opt" data-mv="-1">Previous exercise</button><button class="opt" data-mv="1">Next exercise</button>`);return}
 if(x.rest){closeSheet();startRest(+x.rest,x.n||"");return}
 if(x.full!=null||b.id==="rtime"){closeSheet();if(ph.length){ovHide=false;showOv()}return}
 if(x.stop!=null){closeSheet();stopT();return}
@@ -1117,7 +1118,8 @@ if(b.id==="omin"){ovHide=true;$("ov").hidden=true;return}
 if(b.id==="fin"){if(running())openPage(finishPage);else{startS();render()}return}
 if(b.id==="finr"){openPage(finishPage);return}
 if(b.id==="savew"){const k=st.sess.k;(st.notes[k]=st.notes[k]||{}).d=Math.round((Date.now()-st.sess.t0)/1000);endS();pages=[];$("full").innerHTML="";go("home");render();toast("Workout saved");return}
-if(b.id==="dropw"){const k=st.sess.k,o=st.day&&st.day[k];endS();if(o&&o.t==="Quick workout"&&!o.blocks.some(z=>z.items.length)){coachBack(k);go("workout")}else render();return}
+if(x.dropw!=null||b.id==="dropw"){askDrop();return}
+if(x.drop){dropWorkout(x.drop);return}
 if(b.id==="sout"){au=null;saveAu();syncMsg="";renderSync()}
 });
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="co-q"){coach.q=t.value;return}
@@ -1181,6 +1183,24 @@ const sessPlan=()=>st.sess.x!=null?{t:BONUS[st.sess.x].t,blocks:[BONUS[st.sess.x
 async function lock(){try{if(navigator.wakeLock&&st.sess&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
 function startS(quiet){const b=isBonus()?+view[1]:null;st.sess={k:ymd(b==null?dateFor(sel):now),dw:b==null?sel:todayDow,t0:Date.now(),b:0};if(b!=null)st.sess.x=b;save();cue("go");lock();runS()}
 function endS(){delete st.sess;save();clearInterval(stick);stick=null;try{wl&&wl.release()}catch(e){}}
+function sessHasWork(s){if(!s)return false;const k=s.k,b=s.x!=null;
+if(Object.keys(st.done).some(d=>{const p=d.split(":");return p[0]===k&&(b?p[1]==="x"+s.x:/^(\d+|z)$/.test(p[1]))}))return true;
+const dayLog=st.log[k];if(!dayLog)return false;
+const bIds=b?new Set(BONUS[s.x].items.map(it=>it[0])):null;
+return Object.entries(dayLog).some(([id,a])=>(b?bIds.has(id):!isDailyOnlyLog(k,id))&&Array.isArray(a)&&a.some(x=>x&&x[2]!=="x"&&(x[1]||x[3])))}
+function dropWorkout(mode){const s=st.sess;if(!s)return;const k=s.k,b=s.x!=null,o=st.day&&st.day[k];
+stopT();endS();
+if(mode==="wipe"){
+Object.keys(st.done).forEach(d=>{const p=d.split(":");if(p[0]===k&&(b?p[1]==="x"+s.x:/^(\d+|z)$/.test(p[1])))delete st.done[d]});
+if(st.log[k]){const bIds=b?new Set(BONUS[s.x].items.map(it=>it[0])):null;
+Object.keys(st.log[k]).forEach(id=>{if(b?bIds.has(id):!isDailyOnlyLog(k,id))delete st.log[k][id]});
+if(!Object.keys(st.log[k]).length)delete st.log[k]}
+if(!b&&st.notes[k]){delete st.notes[k].d;if(!Object.keys(st.notes[k]).length)delete st.notes[k]}
+if(!b&&o&&o.t==="Quick workout")delete st.day[k];
+}else if(!b&&o&&o.t==="Quick workout"&&!o.blocks.some(z=>z.items.length))delete st.day[k];
+save();closeSheet();pages=[];$("full").innerHTML="";go("workout");render();toast(mode==="wipe"?"Workout deleted":"Workout canceled")}
+function askDrop(){if(!st.sess)return;if(!sessHasWork(st.sess)){dropWorkout("wipe");return}
+sheet(`<h3>Cancel workout?</h3><button class="opt" data-drop="keep">Stop timer, keep today's logs</button><button class="opt red" data-drop="wipe">Delete today's workout &amp; logs</button><button class="opt" data-sclose>Keep going</button>`)}
 function runS(){clearInterval(stick);stick=setInterval(sessUpd,500);sessUpd()}
 function sessUpd(){if(!st.sess)return;const el=(Date.now()-st.sess.t0)/1000;let t=0;const bs=sessPlan().blocks.map(b=>({t:b.t,a:t*60,z:(t+=b.min)*60})),end=t*60;let i=bs.findIndex(b=>el<b.z);if(i<0)i=bs.length;
 if(i!==st.sess.b){st.sess.b=i;save();if(bs.length)cue(i>=bs.length?"done":"seg")}

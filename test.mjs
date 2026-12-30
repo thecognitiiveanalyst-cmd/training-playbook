@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,startS,sessHasWork,dropWorkout,askDrop,dockUpd,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -472,6 +472,55 @@ await check("14 UI leg/ball separation, mute toggle & QA polish", () => {
   const wm = T.workoutMain();
   assert.ok(wm.includes("~20 min · ★ only"), "20-min filter updates card duration");
   st.so = false;
+});
+
+await check("15 Cancel / delete running workout", () => {
+  // (a) empty Quick workout cancels in 1 tap via askDrop() and removes empty override
+  const k = "2026-12-28";
+  const prevLog = st.log[k], prevNotes = st.notes[k], prevDone = Object.entries(st.done).filter(([d]) => d.startsWith(k + ":"));
+  delete st.log[k]; delete st.notes[k]; prevDone.forEach(([d]) => delete st.done[d]);
+  st.day = st.day || {};
+  st.day[k] = { t: "Quick workout", court: "", note: "", blocks: [{ t: "Workout", min: 45, k: "l", items: [] }] };
+  T.setSel(1); T.setView("log");
+  T.startS(true);
+  assert.ok(st.sess && !T.sessHasWork(st.sess), "empty Quick workout has no work");
+  T.askDrop();
+  assert.equal(st.sess, undefined, "1-tap cancel clears st.sess");
+  assert.equal(st.day[k], undefined, "empty Quick workout override removed");
+
+  // (b) running workout with logged sets + Wake-up + Hips+core checks
+  T.setSel(1); T.setView("log");
+  T.startS(true);
+  st.done[k + ":1:split"] = true;
+  st.done[k + ":w:wake_light"] = true;
+  st.done[k + ":h:habreath"] = true;
+  st.log[k] = { split: [["25", "8", null, 1], ["25", "8", null, 1]] };
+  st.notes[k] = { d: 1200, t: "keep my text note" };
+  assert.ok(T.sessHasWork(st.sess), "logged sets count as work");
+
+  // keep mode stops timer and keeps logs/checks
+  T.dropWorkout("keep");
+  assert.equal(st.sess, undefined, "keep clears st.sess");
+  assert.ok(st.done[k + ":1:split"] && st.log[k]?.split, "keep preserves workout checks and sets");
+
+  // wipe mode clears workout checks, workout logs, and notes.d while preserving :w: and :h:
+  T.setSel(1); T.setView("log");
+  T.startS(true);
+  T.dropWorkout("wipe");
+  assert.equal(st.sess, undefined, "wipe clears st.sess");
+  assert.equal(st.done[k + ":1:split"], undefined, "wipe removes workout checkmark");
+  assert.equal(st.log[k]?.split, undefined, "wipe removes workout sets");
+  assert.equal(st.notes[k]?.d, undefined, "wipe removes workout duration");
+  assert.equal(st.notes[k]?.t, "keep my text note", "wipe preserves user text note");
+  assert.equal(st.done[k + ":w:wake_light"], true, "wipe preserves Wake-up check");
+  assert.equal(st.done[k + ":h:habreath"], true, "wipe preserves Hips+core check");
+
+  // clean up and restore prior test keys
+  delete st.done[k + ":w:wake_light"];
+  delete st.done[k + ":h:habreath"];
+  if (prevLog) st.log[k] = prevLog; else delete st.log[k];
+  if (prevNotes) st.notes[k] = prevNotes; else delete st.notes[k];
+  prevDone.forEach(([d, v]) => { st.done[d] = v; });
 });
 
 globalThis.fetch = realFetch;
