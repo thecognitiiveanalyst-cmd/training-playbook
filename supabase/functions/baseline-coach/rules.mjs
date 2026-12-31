@@ -282,8 +282,8 @@ export function buildCandidates(req) {
     if (pain >= 4 || req.energy === "Low") {
       add("lower_arm_sparing", "Arm-sparing lower + joints", "Weight room", "l", [
         { t: "Warm-up", k: "w", items: [itemDef("w_raise6", "1.5 min"), itemDef("w_ankle", "8 per side"), itemDef("w_legsw", "8 per side")] },
-        { t: "Lower lift", k: "l", items: [itemDef("legpress", "3 × 10", 60, 1), itemDef("hamseat", "3 × 10–12", 45, 1), itemDef("xm_split", "3 × 10 per side", 45), itemDef("bridge", "3 × 12", 45)] },
-        { t: "Joint-proofing", k: "l", items: [itemDef("patrick", "2 × 12 per side", 30), itemDef("tibwall", "2 × 20", 30), itemDef("calfbent", "2 × 15", 30)] },
+        { t: "Lower lift", k: "l", items: [itemDef("legpress", "3 × 10", 60, 1), itemDef("hamseat", "3 × 10–12", 45, 1), itemDef("split", "3 × 8 per side", 60)] },
+        { t: "Joint-proofing", k: "l", items: [itemDef("tibwall", "2 × 20", 30), itemDef("calfbent", "2 × 15", 30)] },
       ]);
     }
   }
@@ -295,9 +295,9 @@ export function buildCandidates(req) {
   }
   if (req.place === "Home") {
     add("home_lift", "Home strength + joints", "Home", "l", [
-      { t: "Warm-up", k: "w", items: [itemDef("xm_warm", "3 min"), itemDef("w_ankle", "8 per side")] },
-      { t: "Strength", k: "l", items: [itemDef("xm_split", "3 × 10 per side", 45, 1), itemDef("xm_towel", "3 × 12", 45, 1), itemDef("xm_push", "3 × 10–15", 45), itemDef("bstance", "3 × 8–10 per side", 45), itemDef("xm_side", "2 × 30 s per side", 30)] },
-      { t: "Joints", k: "l", items: [itemDef("xm_patrick", "2 × 12 per side", 30), itemDef("tibwall", "2 × 20", 30), itemDef("calfbent", "2 × 15", 30)] },
+      { t: "Warm-up", k: "w", items: [itemDef("w_ankle", "8 per side"), itemDef("w_wgs", "4 per side"), itemDef("xm_warm", "3 min")] },
+      { t: "Strength", k: "l", items: [itemDef("bstance", "3 × 8–10 per side", 45, 1), itemDef("rkc", "3 × 20–30 s", 30, 1), itemDef("deadbug", "3 × 6–8 per side", 30), itemDef("xm_split", "3 × 10 per side", 45), itemDef("xm_towel", "3 × 12", 45), itemDef("xm_push", "3 × 10–15", 45), itemDef("xm_side", "2 × 30 s per side", 30)] },
+      { t: "Joints", k: "l", items: [itemDef("tibwall", "2 × 20", 30), itemDef("calfbent", "2 × 15", 30)] },
     ]);
     add("home_neck_mob", "Home neck + mobility", "Home", "p", [
       { t: "Neck warm-up", k: "w", items: [itemDef("n_warm", "90 s")] },
@@ -371,6 +371,7 @@ HARD RULES (never overridden):
 - NEVER mix lifting/leg workouts and basketball on the same day—zero exceptions. No court warm-up on lift days, and no leg lifts, hip thrusts, B-stance RDLs, or plyo jumps on basketball days.
 - Cool-down walks and recovery items always belong in the final Cooldown block—never before strength, core, or mobility work.
 - Only use exercise IDs from the picked candidate or swapPool. Keep tweaks minimal (0–3 changes total).
+- Only pick or swap exercises from the provided candidate or swapPool (the athlete is on a Fundamentals-only roster — never introduce unlisted drills).
 
 Output: why = 1–2 crisp sentences citing the winning tier signal(s) and exact numbers (pain, sleep/HRV/RHR if present, 7-day lift/ball balance, progression, or preference mix). title = short. cue = optional 1-line cue.`;
 

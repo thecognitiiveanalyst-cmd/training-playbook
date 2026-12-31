@@ -1,5 +1,5 @@
 ﻿// Offline: serve from cache, refresh the cache in the background (bump V to force a clean cache).
-const V = 'pb-v37';
+const V = 'pb-v38';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'audio/red.mp3', 'audio/blue.mp3', 'audio/green.mp3', 'audio/yellow.mp3',
   'audio/left.mp3', 'audio/right.mp3', 'audio/stop.mp3', 'audio/back.mp3',

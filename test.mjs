@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const app = readFileSync(new URL("index.html", import.meta.url), "utf8")
   .split("<script data-app>")[1].split("</script>")[0]
-  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,startS,sessHasWork,dropWorkout,askDrop,dockUpd,CO_PACKS,CO_DRILLS,co,coPick,calloutSheet,startCallout,stopCallout,openDetail,detPage,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
+  .replace(/\}\s*$/, "globalThis.t={st,D,S,S0,BONUS,FAMILIAR,isVisibleEx,libList,pickRows,profileMain,HIPS,spec,exHTML,logMain,workoutMain,find,openDay,toggleMute,isBallSess,isLiftSess,hipDay,cue,startS,sessHasWork,dropWorkout,askDrop,dockUpd,CO_PACKS,CO_DRILLS,co,coPick,calloutSheet,startCallout,stopCallout,openDetail,detPage,setAc:x=>{ac=x},setSel:v=>{sel=v},setView:v=>{view=v},sess,tickSet,setType,addSet,lastFor,coachLog,dayDone,combine,coach,coachBuild,coachUse,coachBack,coachRequest,setPref,setPrefNote,gh,saveCard:typeof saveCard==='function'?saveCard:null,resetCard:typeof resetCard==='function'?resetCard:null,signIn:()=>{au={at:'x.eyJzdWIiOiJtZSJ9.y',rt:'r',exp:4e12,m:1}}};}");
 
 // Anything the page asks of the browser answers with itself.
 const any = () => new Proxy(function () {}, {
@@ -117,7 +117,7 @@ T.coach.q = "made-up note"; T.coach.time = "30 min";
 await T.coachBuild();
 assert.equal(T.coach.msg, "");
 assert.equal(sent.note, "made-up note");
-assert.ok(sent.catalog.length > 100 && sent.log.some(d => d.sets?.split), "catalog and raw sets are sent");
+assert.ok(sent.catalog.length >= 45 && sent.catalog.length <= 80 && sent.log.some(d => d.sets?.split), "Fundamentals catalog and raw sets are sent");
 assert.ok(!st.day?.["2026-12-28"], "nothing saved until Use for today");
 T.coachUse();
 assert.ok(st.day["2026-12-28"].blocks.flatMap(b => b.items.map(i => i[0])).includes("split"));
@@ -267,7 +267,7 @@ await check("7 Pick & Tweak", () => {
   // Basketball candidate blocks any leg/lift/jump swaps or additions
   const ballPick = rules.applyPick({
     pick: "ball_a", title: "Ball A tweaked", why: "Court balance.",
-    swaps: [{ replace: "b_mikan", with: "split" }, { replace: "h_swivel", with: "bstance" }],
+    swaps: [{ replace: "b_mikan", with: "split" }, { replace: "h_hang", with: "bstance" }],
     add: [{ id: "thrust", dose: "3 × 10" }, { id: "boxjump", dose: "4 × 5" }],
   }, { ...fullReq, time: "90 min", place: "Full YMCA", day: "Wednesday", log: [] }, cands);
   const ballIds = ballPick.plan.blocks.flatMap(b => b.items.map(i => i[0]));
@@ -560,7 +560,8 @@ await check("16 Random Callout trainer & offline Adam audio", async () => {
     assert.ok(sz > 1000, `audio/${w}.mp3 too small: ${sz}`);
   }
   const sw = readFileSync(new URL("sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes("'pb-v37'"), "sw.js must be pb-v37");
+  const verM = sw.match(/const V = 'pb-v(\d+)'/);
+  assert.ok(verM && Number(verM[1]) >= 37, "sw.js must be pb-v37 or newer");
   for (const w of words) assert.ok(sw.includes(`'audio/${w}.mp3'`), `sw.js missing audio/${w}.mp3`);
 
   // Lifecycle: startCallout + stopCallout clean up without errors
@@ -573,6 +574,66 @@ await check("16 Random Callout trainer & offline Adam audio", async () => {
   T.stopCallout();
   assert.equal(T.co.on, false);
   assert.equal(T.co.phase, "idle");
+});
+
+await check("17 Fundamentals-only roster & Coach enforcement", () => {
+  const F = T.FAMILIAR;
+  // Every default weekday & bonus item must be in FAMILIAR
+  for (const [dw, s] of Object.entries(T.S0)) {
+    for (const b of s.blocks) for (const it of b.items) {
+      assert.ok(F.has(it[0]), `S0[${dw}] item ${it[0]} not in FAMILIAR`);
+    }
+  }
+  for (const b of T.BONUS) {
+    for (const it of b.items) {
+      assert.ok(F.has(it[0]), `BONUS ${b.t} item ${it[0]} not in FAMILIAR`);
+    }
+  }
+
+  // Unfamiliar drills hidden by default in libList() & coachRequest().catalog
+  const hidden = ["zb_cal", "zb_full", "h_swivel", "patrick", "copen", "tennis", "boxjump", "b_sfsh", "tired_fin", "midclus"];
+  const lib = T.libList();
+  const catIds = new Set(T.coachRequest().catalog.map(x => x[0]));
+  for (const id of hidden) {
+    assert.ok(!catIds.has(id), `${id} should be hidden from Coach catalog`);
+    assert.ok(!lib.includes(`data-ex="${id}"`), `${id} should be hidden from libList`);
+  }
+
+  // Core fundamentals remain visible
+  const core = ["split", "goblet", "bench", "ohp", "arms", "w_form", "ft_shoot", "threes", "elbow12", "otd_shoot", "heavy", "fczig", "h_walk", "retreat", "h_hang", "b_mikan", "layup_drive", "b_upunder", "prohop", "jab", "rip", "rr_call", "rr_attack", "live"];
+  for (const id of core) {
+    assert.ok(catIds.has(id), `${id} must remain in Coach catalog`);
+    assert.ok(lib.includes(`data-ex="${id}"`), `${id} must remain in libList`);
+  }
+
+  // Coach buildCandidates & applyPick strictly stay inside FAMILIAR even if model tries to swap unfamiliar drills
+  const fullReq = JSON.parse(JSON.stringify(T.coachRequest()));
+  for (const place of ["Full YMCA", "Weights only", "Court only", "Home"]) {
+    const cands = rules.buildCandidates({ ...fullReq, time: "60 min", place, energy: "Normal" });
+    for (const c of cands) {
+      for (const b of c.blocks) for (const it of b.items) {
+        assert.ok(F.has(it[0]), `Candidate ${c.id} (${place}) leaked non-familiar ${it[0]}`);
+      }
+      const picked = rules.applyPick({
+        pick: c.id, title: "Test", why: "Test.",
+        swaps: [{ replace: c.blocks[0].items[0][0], with: "zb_cal" }, { replace: c.blocks[0].items[0][0], with: "patrick" }],
+        add: [{ id: "copen", dose: "2 × 20 s" }],
+      }, { ...fullReq, time: "60 min", place, energy: "Normal" }, cands);
+      for (const b of picked.plan.blocks) for (const it of b.items) {
+        assert.ok(F.has(it[0]), `applyPick (${place}) leaked non-familiar ${it[0]}`);
+      }
+    }
+  }
+
+  // Toggling st.allEx = true restores full >100 library; old logged exercises stay resolvable
+  st.log["2026-12-25"] = { xm_towel: [["", "8", null, 1]] };
+  assert.match(JSON.stringify(coachLog()), /Towel pulldown, face down/);
+  delete st.log["2026-12-25"];
+  st.allEx = true;
+  assert.ok(T.coachRequest().catalog.length > 100, "full library restores >100 items");
+  assert.ok(T.libList().includes('data-ex="patrick"'), "full library reveals Patrick step");
+  st.allEx = false;
+  assert.ok(!T.libList().includes('data-ex="patrick"'), "toggling back hides Patrick step");
 });
 
 globalThis.fetch = realFetch;
